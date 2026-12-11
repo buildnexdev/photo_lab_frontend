@@ -7,7 +7,7 @@ import { Field, Input, Select, Textarea } from '../../components/ui/Form';
 import { EmptyState, QueryState } from '../../components/ui/Data';
 import { useToast } from '../../components/ui/Toast';
 import { useInvalidate } from '../../hooks';
-import { api, getStudioSlug } from '../../services/api';
+import { API_BASE, api, getStudioSlug } from '../../services/api';
 
 interface PageImage {
     key?: string;
@@ -54,11 +54,19 @@ const ICONS: { id: string; label: string; Icon: LucideIcon }[] = [
 const iconOf = (id: string | null | undefined) => ICONS.find((icon) => icon.id === id)?.Icon ?? Globe;
 
 const shareLink = (token: string, client: string) => {
-    const url = new URL(`/p/${token}`, window.location.origin);
+    const url = new URL(`/p/${token}`, API_BASE || window.location.origin);
     const studio = getStudioSlug();
     if (studio) url.searchParams.set('studio', studio);
     if (client.trim()) url.searchParams.set('client', client.trim());
     return url.toString();
+};
+
+const openStats = (page: TrackablePage) => {
+    const views = page.stats?.views ?? 0;
+    const last = page.stats?.lastOpenedAt;
+    if (!last) return `${views} ${views === 1 ? 'open' : 'opens'} · not opened yet`;
+    const time = new Date(last).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+    return `${views} ${views === 1 ? 'open' : 'opens'} · last opened at ${time}`;
 };
 
 const fillMessage = (message: string, title: string, link: string, client: string) =>
@@ -298,6 +306,7 @@ export default function TrackablePages() {
                     </div>
                     <Card title="Share with a client">
                         <div className="grid gap-3">
+                            <p className="text-sm text-stone-600">{openStats(created)}</p>
                             <Field label="Client name">
                                 <Input value={clientName} onChange={(event) => setClientName(event.target.value)} placeholder="Priya" />
                             </Field>
@@ -321,7 +330,7 @@ export default function TrackablePages() {
                                         {page.coverUrl && <img src={page.coverUrl} alt="" className="size-16 rounded-xl object-cover" />}
                                         <div className="min-w-0 flex-1">
                                             <p className="font-semibold">{page.title}</p>
-                                            <p className="text-sm text-stone-500">{page.images.length} photos · {page.stats?.views ?? 0} opens</p>
+                                            <p className="text-sm text-stone-500">{page.images.length} photos · {openStats(page)}</p>
                                         </div>
                                         <Button size="sm" variant="secondary" onClick={() => { setCreated(page); setMessage(page.shareMessage ?? ''); setMode('preview'); }}>Share</Button>
                                         <Button size="sm" variant="secondary" onClick={() => startEdit(page)}>Edit</Button>
