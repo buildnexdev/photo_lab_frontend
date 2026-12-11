@@ -8,6 +8,26 @@ import { useAppDispatch, useAppSelector } from '../store';
 
 export { homeFor, ROLE_LABELS, ROLE_LEVEL, type Role };
 
+/** Same full page access the API gives platform and studio admins. */
+const FULL_ACCESS_ROLES = new Set(['SUPER_ADMIN', 'STUDIO_OWNER', 'COMPANY_ADMIN']);
+
+function codesOf(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+    return value
+        .map((item) => {
+            if (typeof item === 'string') return item;
+            if (item && typeof item === 'object' && 'code' in item && typeof item.code === 'string') return item.code;
+            return '';
+        })
+        .filter(Boolean);
+}
+
+function hasFullAccess(user: ReturnType<typeof selectAuthUser>) {
+    if (!user) return false;
+    if (user.isAdmin || user.roleLevel === 1 || user.roleLevel === 100) return true;
+    return codesOf(user.roles).some((role) => FULL_ACCESS_ROLES.has(role));
+}
+
 interface AuthState {
     user: ReturnType<typeof selectAuthUser>;
     status: ReturnType<typeof selectAuthStatus>;
@@ -81,8 +101,16 @@ export function useAuth(): AuthState {
             async reload() {
                 await refreshSession();
             },
-            can: (...perms) => !!user && perms.some((permission) => user.permissions.includes(permission)),
-            hasRole: (...roles) => !!user && roles.some((role) => user.roles.includes(role)),
+            can: (...perms) => {
+                if (!user) return false;
+                if (hasFullAccess(user)) return true;
+                const permissions = codesOf(user.permissions);
+                return perms.some((permission) => permissions.includes(permission));
+            },
+            hasRole: (...roles) => {
+                const mine = codesOf(user?.roles);
+                return roles.some((role) => mine.includes(role));
+            },
         }),
         [dispatch, queryClient, status, user],
     );

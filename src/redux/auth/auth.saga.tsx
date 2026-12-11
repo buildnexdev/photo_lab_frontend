@@ -1,5 +1,6 @@
 import { call, put, takeLatest } from 'redux-saga/effects';
-import { api, getAccessToken, refreshSession, setAccessToken, setRefreshToken, type SessionPayload } from '../../services/api';
+import { readStoredUser } from './auth.reducer';
+import { api, captureSessionEpoch, getAccessToken, getRefreshToken, refreshSession, setAccessToken, setRefreshToken, type SessionPayload, type SessionUser } from '../../services/api';
 import { AUTH_LOGIN, AUTH_LOGOUT, AUTH_REGISTER, AUTH_RESTORE, authClear, authSession, type AuthLoginPayload, type AuthRegisterPayload } from './auth.types';
 
 interface Deferred {
@@ -95,22 +96,34 @@ function* logoutWorker(action: { type: typeof AUTH_LOGOUT; id: number }) {
 }
 
 function* restoreWorker() {
-    const existingToken: string | null = yield call(getAccessToken);
-    if (existingToken) {
-        // User already has an authenticated session in localStorage/sessionStorage.
-        // We attempt a silent background refresh to keep the token fresh.
-        // If refresh fails (e.g. cookie issue or offline), we NEVER force-logout the user!
-        try {
-            yield call(refreshSession);
-        } catch {}
+    const token: string | null = yield call(getAccessToken);
+    const rt: string | null = yield call(getRefreshToken);
+    if (!token && !rt) {
+        yield put(authClear());
         return;
     }
-
-    const ok: boolean = yield call(refreshSession);
-    if (!ok) {
-        const token: string | null = yield call(getAccessToken);
-        if (!token) yield put(authClear());
+    if (token && !rt) {
+        const stored: SessionUser | null = yield call(readStoredUser);
+        if (stored) yield put(authSession(stored));
+        else yield put(authClear());
+        return;
     }
+    const epoch: number = yield call(captureSessionEpoch);
+    const ok: boolean = yield call(refreshSession);
+    if (ok) return;
+    const epochNow: number = yield call(captureSessionEpoch);
+    if (epochNow !== epoch) return;
+    const still: string | null = yield call(getAccessToken);
+    if (still) {
+        const stored: SessionUser | null = yield call(readStoredUser);
+        if (stored) {
+            yield put(authSession(stored));
+            return;
+        }
+    }
+    yield call(setAccessToken, null);
+    yield call(setRefreshToken, null);
+    yield put(authClear());
 }
 
 export function* authSaga() {

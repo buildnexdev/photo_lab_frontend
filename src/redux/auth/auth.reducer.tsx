@@ -3,7 +3,7 @@ import { AUTH_CLEAR, AUTH_RESTORE_TIMEOUT, AUTH_SESSION, type AuthState } from '
 
 const USER_STORAGE_KEY = 'pl_auth_user';
 
-const getStoredUser = (): SessionUser | null => {
+export const readStoredUser = (): SessionUser | null => {
     if (typeof window === 'undefined') return null;
     try {
         const raw = localStorage.getItem(USER_STORAGE_KEY);
@@ -13,10 +13,9 @@ const getStoredUser = (): SessionUser | null => {
     }
 };
 
-const savedUser = getStoredUser();
 const initialState: AuthState = {
-    user: savedUser,
-    status: savedUser ? 'authenticated' : 'loading',
+    user: null,
+    status: 'loading',
 };
 
 export function authReducer(state: AuthState = initialState, action: { type: string; user?: SessionUser }): AuthState {

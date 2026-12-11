@@ -54,8 +54,13 @@ let refreshToken: string | null = typeof window !== 'undefined' ? (sessionStorag
 let studioSlug: string | null = typeof window !== 'undefined' ? (sessionStorage.getItem(STUDIO_SLUG_KEY) || localStorage.getItem(STUDIO_SLUG_KEY)) : null;
 let refreshing: Promise<boolean> | null = null;
 let onSessionLost: (() => void) | null = null;
+/** Bumped whenever the access token changes, so an older refresh cannot wipe a login that finished while it was in flight. */
+let sessionEpoch = 0;
+
+export const captureSessionEpoch = () => sessionEpoch;
 
 export const setAccessToken = (t: string | null, slug?: string | null) => {
+    if (t !== accessToken) sessionEpoch += 1;
     accessToken = t;
     if (typeof window !== 'undefined') {
         if (t) {
@@ -131,9 +136,17 @@ export const onRefresh = (fn: RefreshListener) => {
     return () => refreshListeners.delete(fn);
 };
 
+function dropSessionIfCurrent(epochAtStart: number) {
+    if (epochAtStart !== sessionEpoch) return;
+    setAccessToken(null);
+    setRefreshToken(null);
+    refreshListeners.forEach((l) => l(null));
+}
+
 /** Single-flight refresh: concurrent 401s share one /refresh call. */
 export function refreshSession(): Promise<boolean> {
     if (!refreshing) {
+        const epochAtStart = sessionEpoch;
         refreshing = (async () => {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
@@ -145,6 +158,8 @@ export function refreshSession(): Promise<boolean> {
                     'X-Client': 'mobile',
                     Accept: 'application/json',
                 };
+                const slug = getStudioSlug();
+                if (slug) headers['X-Studio-Slug'] = slug;
                 let bodyPayload: string | undefined = undefined;
                 if (rt) {
                     headers['Content-Type'] = 'application/json';
@@ -159,27 +174,20 @@ export function refreshSession(): Promise<boolean> {
                     signal: controller.signal,
                 });
                 const type = res.headers.get('content-type') ?? '';
-                if (!res.ok || !type.includes('application/json')) {
-                    // Only clear token if we did not already have a valid session in storage
-                    const currentStorageToken = typeof window !== 'undefined' ? localStorage.getItem(ACCESS_TOKEN_KEY) : null;
-                    if (!currentStorageToken) {
-                        accessToken = null;
-                        refreshListeners.forEach((l) => l(null));
-                    }
+                if (res.status === 401 || res.status === 403) {
+                    dropSessionIfCurrent(epochAtStart);
                     return false;
                 }
+                if (!res.ok || !type.includes('application/json')) return false;
                 const rawJson = (await res.json()) as any;
                 const body = (rawJson && typeof rawJson.payload === 'string'
                     ? await decryptPayload(rawJson.payload)
                     : rawJson) as { success?: boolean; data?: SessionPayload & { refreshToken?: string } };
                 if (body.success === false || !body.data?.accessToken || !body.data.user) {
-                    const currentStorageToken = typeof window !== 'undefined' ? localStorage.getItem(ACCESS_TOKEN_KEY) : null;
-                    if (!currentStorageToken) {
-                        accessToken = null;
-                        refreshListeners.forEach((l) => l(null));
-                    }
+                    dropSessionIfCurrent(epochAtStart);
                     return false;
                 }
+                if (epochAtStart !== sessionEpoch) return false;
                 setAccessToken(body.data.accessToken, body.data.studioSlug);
                 if (body.data.refreshToken) {
                     setRefreshToken(body.data.refreshToken);
@@ -276,8 +284,9 @@ export async function apiSend<T>(path: string, opts: RequestOptions = {}): Promi
         signal: opts.signal,
     });
     if (res.status === 401 && !opts.noRetry && accessToken !== null) {
+        const epochAtStart = captureSessionEpoch();
         if (await refreshSession()) return apiSend<T>(path, { ...opts, noRetry: true });
-        onSessionLost?.();
+        if (epochAtStart === captureSessionEpoch()) onSessionLost?.();
     }
     return parse<T>(res);
 }

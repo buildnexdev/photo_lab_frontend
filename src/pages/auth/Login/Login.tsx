@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
-import { useAuth } from '../../../hooks/useAuth';
+import { homeFor, useAuth } from '../../../hooks/useAuth';
 import { BRAND_LOGO_SRC, BRAND_NAME, BRAND_TAGLINE } from '../../../lib/brand';
 import { errorMessage } from '../../../services/api';
 import './Login.scss';
@@ -25,8 +25,12 @@ const pwSchema = z.object({
 
 const REMEMBER_KEY = 'buildnex_remember_identifier';
 
-export const safeNext = (next: string | null) =>
-    next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+export const safeNext = (next: string | null) => {
+    if (!next || !next.startsWith('/') || next.startsWith('//')) return null;
+    const path = next.split('?')[0];
+    if (path === '/' || path === '/login' || path === '/register' || path === '/forgot-password') return null;
+    return next;
+};
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
@@ -43,14 +47,15 @@ export default function Login() {
         defaultValues: { phone: '', password: '', studio: '' },
     });
 
+    const setPhone = pw.setValue;
     useEffect(() => {
         try {
             const saved = localStorage.getItem(REMEMBER_KEY);
-            if (saved) pw.setValue('phone', saved.replace(/\D/g, '').slice(0, 10));
+            if (saved) setPhone('phone', saved.replace(/\D/g, '').slice(0, 10));
         } catch {
             /* ignore */
         }
-    }, [pw]);
+    }, [setPhone]);
 
     useEffect(() => {
         document.documentElement.classList.add('login-no-scroll');
@@ -70,7 +75,7 @@ export default function Login() {
             } catch {
                 /* ignore */
             }
-            navigate(next ?? s.home, { replace: true });
+            navigate(next ?? homeFor(s.user) ?? s.home, { replace: true });
         } catch (e) {
             setError(errorMessage(e));
         }

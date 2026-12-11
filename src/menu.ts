@@ -82,6 +82,7 @@ export const operationPageMenu: MenuGroup = {
         bookings: item({ id: 'bookings', text: 'Bookings', path: '/admin/bookings', icon: 'CalendarCheck', anyOf: ['bookings.view', 'bookings.manage'] }),
         events: item({ id: 'events', text: 'Events', path: '/admin/events', icon: 'Calendar', anyOf: ['events.view', 'events.manage'] }),
         galleries: item({ id: 'galleries', text: 'Galleries and QR', path: '/admin/galleries', icon: 'Images', anyOf: ['galleries.manage'] }),
+        trackablePages: item({ id: 'trackablePages', text: 'Trackable pages', path: '/admin/pages', icon: 'BookOpen', anyOf: ['galleries.manage', 'pricing.manage', 'events.manage'] }),
         createQr: item({ id: 'createQr', text: 'Create QR', path: '/admin/qr/create', icon: 'QrCode', anyOf: ['galleries.manage'] }),
         manageQr: item({ id: 'manageQr', text: 'Manage QR', path: '/admin/qr', icon: 'ScanLine', end: true, anyOf: ['galleries.manage'] }),
         liveUpload: item({ id: 'liveUpload', text: 'Live Camera Upload', path: '/admin/upload', icon: 'Camera', anyOf: ['photos.manage', 'events.manage'] }),

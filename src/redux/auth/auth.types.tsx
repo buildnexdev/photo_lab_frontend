@@ -66,7 +66,7 @@ export const homeFor = (user: SessionUser | null) => {
     if (!user) return '/login';
     const known = user.roles.filter((role): role is Role => role in ROLE_HOME);
     known.sort((a, b) => rank(a) - rank(b));
-    return known[0] ? ROLE_HOME[known[0]] : '/';
+    return known[0] ? ROLE_HOME[known[0]] : '/admin/dashboard';
 };
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
