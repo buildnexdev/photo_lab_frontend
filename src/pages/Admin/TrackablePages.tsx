@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Copy, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, FileText, Globe, Image as ImageIcon, ImagePlus, Link2, MapPin, Phone, Plus, Trash2, Video } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button, Card } from '../../components/ui';
 import { Field, Input, Select, Textarea } from '../../components/ui/Form';
@@ -8,16 +9,14 @@ import { useToast } from '../../components/ui/Toast';
 import { useInvalidate } from '../../hooks';
 import { api, getStudioSlug } from '../../services/api';
 
-type Kind = 'product' | 'gallery';
-
 interface PageImage {
+    key?: string;
     name: string;
     url: string;
 }
 
 interface TrackablePage {
     id: number;
-    kind: Kind;
     title: string;
     description: string | null;
     images: PageImage[];
@@ -26,6 +25,7 @@ interface TrackablePage {
     websiteUrl: string | null;
     websiteIcon: string | null;
     attachmentName: string | null;
+    attachmentIcon: string | null;
     attachmentUrl: string | null;
     youtubeUrl: string | null;
     youtubeId: string | null;
@@ -41,15 +41,17 @@ interface DraftImage {
     preview: string;
 }
 
-const ICONS = [
-    { id: 'globe', label: 'Website' },
-    { id: 'link', label: 'Link' },
-    { id: 'file', label: 'File' },
-    { id: 'image', label: 'Image' },
-    { id: 'video', label: 'Video' },
-    { id: 'map', label: 'Map' },
-    { id: 'phone', label: 'Phone' },
+const ICONS: { id: string; label: string; Icon: LucideIcon }[] = [
+    { id: 'globe', label: 'Website', Icon: Globe },
+    { id: 'link', label: 'Link', Icon: Link2 },
+    { id: 'file', label: 'File', Icon: FileText },
+    { id: 'image', label: 'Image', Icon: ImageIcon },
+    { id: 'video', label: 'Video', Icon: Video },
+    { id: 'map', label: 'Map', Icon: MapPin },
+    { id: 'phone', label: 'Phone', Icon: Phone },
 ];
+
+const iconOf = (id: string | null | undefined) => ICONS.find((icon) => icon.id === id)?.Icon ?? Globe;
 
 const shareLink = (token: string, client: string) => {
     const url = new URL(`/p/${token}`, window.location.origin);
@@ -66,15 +68,16 @@ export default function TrackablePages() {
     const toast = useToast();
     const invalidate = useInvalidate();
     const list = useQuery({ queryKey: ['trackable-pages'], queryFn: () => api.get<TrackablePage[]>('/api/pages') });
-    const [mode, setMode] = useState<'list' | 'pick' | 'edit' | 'preview'>('list');
-    const [kind, setKind] = useState<Kind>('product');
+    const [mode, setMode] = useState<'list' | 'edit' | 'preview'>('list');
+    const [editingId, setEditingId] = useState<number | null>(null);
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
-    const [images, setImages] = useState<DraftImage[]>([]);
+    const [slots, setSlots] = useState<Array<{ kind: 'saved'; image: PageImage } | { kind: 'new'; image: DraftImage }>>([]);
     const [cover, setCover] = useState(0);
     const [websiteUrl, setWebsiteUrl] = useState('');
     const [websiteIcon, setWebsiteIcon] = useState('globe');
     const [attachment, setAttachment] = useState<File | null>(null);
+    const [attachmentName, setAttachmentName] = useState<string | null>(null);
     const [attachmentIcon, setAttachmentIcon] = useState('file');
     const [youtubeUrl, setYoutubeUrl] = useState('');
     const [mapQuery, setMapQuery] = useState('');
@@ -82,71 +85,114 @@ export default function TrackablePages() {
     const [clientName, setClientName] = useState('');
     const [message, setMessage] = useState('');
 
+    const combined = slots;
+
     const reset = () => {
+        setEditingId(null);
         setTitle('');
         setDescription('');
-        images.forEach((image) => URL.revokeObjectURL(image.preview));
-        setImages([]);
+        slots.forEach((slot) => { if (slot.kind === 'new') URL.revokeObjectURL(slot.image.preview); });
+        setSlots([]);
         setCover(0);
         setWebsiteUrl('');
         setWebsiteIcon('globe');
         setAttachment(null);
+        setAttachmentName(null);
         setAttachmentIcon('file');
         setYoutubeUrl('');
         setMapQuery('');
         setClientName('');
     };
 
-    const start = (next: Kind) => {
+    const startNew = () => {
         reset();
-        setKind(next);
         setCreated(null);
+        setMode('edit');
+    };
+
+    const startEdit = (page: TrackablePage) => {
+        slots.forEach((slot) => { if (slot.kind === 'new') URL.revokeObjectURL(slot.image.preview); });
+        setEditingId(page.id);
+        setCreated(page);
+        setTitle(page.title);
+        setDescription(page.description ?? '');
+        setSlots(page.images.map((image) => ({ kind: 'saved' as const, image })));
+        setCover(page.coverIndex ?? 0);
+        setWebsiteUrl(page.websiteUrl ?? '');
+        setWebsiteIcon(page.websiteIcon ?? 'globe');
+        setAttachment(null);
+        setAttachmentName(page.attachmentName);
+        setAttachmentIcon('file');
+        setYoutubeUrl(page.youtubeUrl ?? '');
+        setMapQuery(page.mapQuery ?? '');
+        setMessage(page.shareMessage ?? '');
         setMode('edit');
     };
 
     const move = (index: number, dir: -1 | 1) => {
         const next = index + dir;
-        if (next < 0 || next >= images.length) return;
-        const copy = images.slice();
-        const [item] = copy.splice(index, 1);
-        copy.splice(next, 0, item);
-        setImages(copy);
+        if (next < 0 || next >= slots.length) return;
+        setSlots((current) => {
+            const copy = current.slice();
+            const [item] = copy.splice(index, 1);
+            copy.splice(next, 0, item);
+            return copy;
+        });
         setCover((current) => (current === index ? next : current === next ? index : current));
     };
 
-    const create = useMutation({
+    const removeCombined = (index: number) => {
+        setSlots((current) => {
+            const entry = current[index];
+            if (entry?.kind === 'new') URL.revokeObjectURL(entry.image.preview);
+            return current.filter((_, i) => i !== index);
+        });
+        setCover((current) => (index === current ? 0 : index < current ? current - 1 : current));
+    };
+
+    const payload = () => {
+        let newIndex = 0;
+        const order = combined.map((entry) => (entry.kind === 'saved' ? entry.image.key ?? '' : `__new_${newIndex++}`)).filter(Boolean);
+        return {
+            kind: 'product' as const,
+            title,
+            description,
+            coverIndex: cover,
+            websiteUrl,
+            websiteIcon,
+            attachmentIcon,
+            youtubeUrl,
+            mapQuery,
+            keepKeys: combined.filter((entry) => entry.kind === 'saved').map((entry) => entry.image.key).filter((key): key is string => Boolean(key)),
+            order,
+        };
+    };
+
+    const formData = () => {
+        const body = new FormData();
+        body.append('payload', JSON.stringify(payload()));
+        combined.filter((entry) => entry.kind === 'new').forEach((entry) => body.append('images', entry.image.file));
+        if (attachment) body.append('attachment', attachment);
+        return body;
+    };
+
+    const save = useMutation({
         mutationFn: async () => {
-            const body = new FormData();
-            body.append('payload', JSON.stringify({
-                kind,
-                title,
-                description,
-                coverIndex: cover,
-                websiteUrl,
-                websiteIcon,
-                attachmentIcon,
-                youtubeUrl,
-                mapQuery,
-            }));
-            images.forEach((image) => body.append('images', image.file));
-            if (attachment) body.append('attachment', attachment);
-            return (await api.post<TrackablePage>('/api/pages', body));
+            if (editingId) return api.put<TrackablePage>(`/api/pages/${editingId}`, formData());
+            return api.post<TrackablePage>('/api/pages', formData());
         },
         onSuccess: (page) => {
             setCreated(page);
+            setEditingId(page.id);
+            slots.forEach((slot) => { if (slot.kind === 'new') URL.revokeObjectURL(slot.image.preview); });
+            setSlots(page.images.map((image) => ({ kind: 'saved' as const, image })));
+            setAttachment(null);
+            setAttachmentName(page.attachmentName);
+            setCover(page.coverIndex);
             setMessage(page.shareMessage ?? '');
             setMode('preview');
             invalidate(['trackable-pages']);
-            toast.success('Page created');
-        },
-        onError: (error) => toast.error(error),
-    });
-
-    const saveMessage = useMutation({
-        mutationFn: () => api.put<TrackablePage>(`/api/pages/${created!.id}/message`, { shareMessage: message }),
-        onSuccess: (page) => {
-            setCreated(page);
-            toast.success('Default message saved');
+            toast.success(editingId ? 'Page updated' : 'Page created');
         },
         onError: (error) => toast.error(error),
     });
@@ -162,45 +208,31 @@ export default function TrackablePages() {
 
     const link = created ? shareLink(created.token, clientName) : '';
     const outgoing = useMemo(() => (created ? fillMessage(message, created.title, link, clientName) : ''), [created, message, link, clientName]);
+    const copy = (text: string, ok: string) => navigator.clipboard.writeText(text).then(() => toast.success(ok));
 
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h1 className="font-display text-2xl font-semibold text-stone-900">Trackable pages</h1>
-                    <p className="mt-1 text-sm text-stone-500">Create a product, event, or photo page, then share a link that tells you when a client opens it.</p>
+                    <h1 className="font-display text-2xl font-semibold text-stone-900">Client pages</h1>
+                    <p className="mt-1 text-sm text-stone-500">Build one page for a client, share the link, and see when they open it.</p>
                 </div>
-                {mode === 'list' ? <Button icon={<Plus className="size-4" />} onClick={() => setMode('pick')}>New page</Button> : <Button variant="secondary" onClick={() => setMode('list')}>All pages</Button>}
+                {mode === 'list' ? <Button icon={<Plus className="size-4" />} onClick={startNew}>New page</Button> : <Button variant="secondary" onClick={() => setMode('list')}>All pages</Button>}
             </div>
 
-            {mode === 'pick' && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <button type="button" className="rounded-2xl border border-stone-200 bg-white p-5 text-left" onClick={() => start('gallery')}>
-                        <p className="font-semibold">Image gallery</p>
-                        <p className="mt-1 text-sm text-stone-500">Showcase photos only. Reorder them and choose the cover.</p>
-                    </button>
-                    <button type="button" className="rounded-2xl border border-stone-200 bg-white p-5 text-left" onClick={() => start('product')}>
-                        <p className="font-semibold">Product or event page</p>
-                        <p className="mt-1 text-sm text-stone-500">Title, text, photos, a website link, a file, a YouTube video, and a map.</p>
-                    </button>
-                </div>
-            )}
-
             {mode === 'edit' && (
-                <Card title={kind === 'gallery' ? 'Image gallery' : 'Product or event page'}>
+                <Card title={editingId ? 'Edit page' : 'New page'}>
                     <div className="grid gap-4">
                         <Field label="Page title">
                             <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Wedding collection" />
                         </Field>
-                        {kind === 'product' && (
-                            <Field label="Description">
-                                <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} placeholder="Use @clientName to insert the client’s name" />
-                            </Field>
-                        )}
-                        <Field label="Images">
+                        <Field label="Description">
+                            <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} placeholder="Optional. Use @clientName to insert the client’s name" />
+                        </Field>
+                        <Field label="Images" hint="Upload more at any time. The cover is the first photo the client sees.">
                             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-stone-300 px-3 py-2 text-sm">
                                 <ImagePlus className="size-4" />
-                                Upload images
+                                Add images
                                 <input
                                     type="file"
                                     accept="image/*"
@@ -208,80 +240,79 @@ export default function TrackablePages() {
                                     className="hidden"
                                     onChange={(event) => {
                                         const files = [...(event.target.files ?? [])];
-                                        setImages((current) => [...current, ...files.map((file) => ({ id: `${file.name}-${file.size}-${Math.random()}`, file, preview: URL.createObjectURL(file) }))]);
+                                        setSlots((current) => [...current, ...files.map((file) => ({ kind: 'new' as const, image: { id: `${file.name}-${file.size}-${Math.random()}`, file, preview: URL.createObjectURL(file) } }))]);
                                         event.target.value = '';
                                     }}
                                 />
                             </label>
                             <ul className="mt-3 space-y-2">
-                                {images.map((image, index) => (
-                                    <li key={image.id} className="flex items-center gap-3 rounded-xl border border-stone-100 p-2">
-                                        <img src={image.preview} alt="" className="size-14 rounded-lg object-cover" />
+                                {combined.map((entry, index) => (
+                                    <li key={entry.kind === 'saved' ? entry.image.key ?? entry.image.url : entry.image.id} className="flex items-center gap-3 rounded-xl border border-stone-100 p-2">
+                                        <img src={entry.kind === 'saved' ? entry.image.url : entry.image.preview} alt="" className="size-14 rounded-lg object-cover" />
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm font-medium">{image.file.name}</p>
+                                            <p className="truncate text-sm font-medium">{entry.kind === 'saved' ? entry.image.name : entry.image.file.name}</p>
                                             {cover === index && <p className="text-xs text-amber-700">Cover image</p>}
                                         </div>
                                         <Button size="sm" variant="secondary" onClick={() => setCover(index)}>Set as cover</Button>
                                         <button type="button" aria-label="Move up" onClick={() => move(index, -1)}><ArrowUp className="size-4" /></button>
                                         <button type="button" aria-label="Move down" onClick={() => move(index, 1)}><ArrowDown className="size-4" /></button>
+                                        <button type="button" aria-label="Remove image" onClick={() => removeCombined(index)}><Trash2 className="size-4 text-stone-400" /></button>
                                     </li>
                                 ))}
                             </ul>
                         </Field>
-                        {kind === 'product' && (
-                            <>
-                                <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
-                                    <Field label="Website link">
-                                        <Input value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="https://" />
-                                    </Field>
-                                    <Select label="Icon" value={websiteIcon} onChange={(event) => setWebsiteIcon(event.target.value)} options={ICONS.map((icon) => ({ value: icon.id, label: icon.label }))} />
-                                </div>
-                                <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
-                                    <Field label="File attachment">
-                                        <Input type="file" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
-                                    </Field>
-                                    <Select label="Icon" value={attachmentIcon} onChange={(event) => setAttachmentIcon(event.target.value)} options={ICONS.map((icon) => ({ value: icon.id, label: icon.label }))} />
-                                </div>
-                                <Field label="YouTube video">
-                                    <Input value={youtubeUrl} onChange={(event) => setYoutubeUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=" />
-                                </Field>
-                                <Field label="Location map">
-                                    <Input value={mapQuery} onChange={(event) => setMapQuery(event.target.value)} placeholder="Postal code or address" />
-                                </Field>
-                            </>
-                        )}
+                        <Field label="Website link">
+                            <div className="flex w-full flex-nowrap items-center gap-2">
+                                <Input value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="https://" wrapperClassName="min-w-0 flex-1" />
+                                <Select value={websiteIcon} onChange={(event) => setWebsiteIcon(event.target.value)} options={ICONS.map((icon) => ({ value: icon.id, label: icon.label }))} wrapperClassName="w-40 shrink-0" />
+                            </div>
+                        </Field>
+                        <Field label="File attachment" hint={attachmentName ? `Current file: ${attachmentName}` : undefined}>
+                            <div className="flex w-full flex-nowrap items-center gap-2">
+                                <Input type="file" className="py-0 leading-10 file:mr-3 file:h-10 file:rounded-lg file:border-0 file:bg-stone-100 file:px-3 file:text-sm" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} wrapperClassName="min-w-0 flex-1" />
+                                <Select value={attachmentIcon} onChange={(event) => setAttachmentIcon(event.target.value)} options={ICONS.map((icon) => ({ value: icon.id, label: icon.label }))} wrapperClassName="w-40 shrink-0" />
+                            </div>
+                        </Field>
+                        <Field label="YouTube video">
+                            <Input value={youtubeUrl} onChange={(event) => setYoutubeUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=" />
+                        </Field>
+                        <Field label="Location map">
+                            <Input value={mapQuery} onChange={(event) => setMapQuery(event.target.value)} placeholder="Postal code or address" />
+                        </Field>
                         <div>
-                            <Button loading={create.isPending} disabled={title.trim().length < 2} onClick={() => create.mutate()}>Create & preview</Button>
+                            <Button loading={save.isPending} disabled={title.trim().length < 2} onClick={() => save.mutate()}>
+                                {editingId ? 'Save & preview' : 'Create & preview'}
+                            </Button>
                         </div>
                     </div>
                 </Card>
             )}
 
             {mode === 'preview' && created && (
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-                    <PagePreview page={created} clientName={clientName} />
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,400px)]">
+                    <div className="space-y-3">
+                        <div className="flex justify-end">
+                            <Button variant="secondary" onClick={() => startEdit(created)}>Add images or edit</Button>
+                        </div>
+                        <PagePreview page={created} clientName={clientName} />
+                    </div>
                     <Card title="Share with a client">
                         <div className="grid gap-3">
                             <Field label="Client name">
                                 <Input value={clientName} onChange={(event) => setClientName(event.target.value)} placeholder="Priya" />
                             </Field>
-                            <Field label="Default message">
-                                <Textarea rows={5} value={message} onChange={(event) => setMessage(event.target.value)} />
-                            </Field>
-                            <p className="whitespace-pre-wrap rounded-xl bg-stone-50 p-3 text-sm text-stone-700">{outgoing}</p>
+                            <p className="whitespace-pre-wrap break-all rounded-xl bg-stone-50 p-3 text-sm text-stone-700">{outgoing}</p>
                             <div className="flex flex-wrap gap-2">
-                                <Button size="sm" variant="secondary" icon={<Copy className="size-4" />} onClick={() => navigator.clipboard.writeText(outgoing).then(() => toast.success('Message copied'))}>Copy message</Button>
-                                <Button size="sm" variant="secondary" onClick={() => saveMessage.mutate()} loading={saveMessage.isPending}>Save message</Button>
-                                <a className="inline-flex items-center rounded-xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white" href={`https://wa.me/?text=${encodeURIComponent(outgoing)}`} target="_blank" rel="noreferrer">WhatsApp</a>
+                                <Button icon={<Copy className="size-4" />} variant="secondary" onClick={() => copy(outgoing, 'Copied')}>Copy</Button>
+                                <a className="inline-flex items-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white" href={`https://wa.me/?text=${encodeURIComponent(outgoing)}`} target="_blank" rel="noreferrer">WhatsApp</a>
                             </div>
-                            <p className="break-all text-xs text-stone-500">{link}</p>
                         </div>
                     </Card>
                 </div>
             )}
 
             {mode === 'list' && (
-                <QueryState query={list} isEmpty={(rows) => rows.length === 0} empty={<EmptyState title="No pages yet" action={<Button onClick={() => setMode('pick')}>Create a page</Button>} />}>
+                <QueryState query={list} isEmpty={(rows) => rows.length === 0} empty={<EmptyState title="No pages yet" action={<Button onClick={startNew}>Create a page</Button>} />}>
                     {(rows) => (
                         <div className="grid gap-3">
                             {rows.map((page) => (
@@ -290,9 +321,10 @@ export default function TrackablePages() {
                                         {page.coverUrl && <img src={page.coverUrl} alt="" className="size-16 rounded-xl object-cover" />}
                                         <div className="min-w-0 flex-1">
                                             <p className="font-semibold">{page.title}</p>
-                                            <p className="text-sm text-stone-500">{page.kind === 'gallery' ? 'Image gallery' : 'Product or event'} · {page.stats?.views ?? 0} opens</p>
+                                            <p className="text-sm text-stone-500">{page.images.length} photos · {page.stats?.views ?? 0} opens</p>
                                         </div>
-                                        <Button size="sm" variant="secondary" onClick={() => { setCreated(page); setMessage(page.shareMessage ?? ''); setMode('preview'); }}>Preview</Button>
+                                        <Button size="sm" variant="secondary" onClick={() => { setCreated(page); setMessage(page.shareMessage ?? ''); setMode('preview'); }}>Share</Button>
+                                        <Button size="sm" variant="secondary" onClick={() => startEdit(page)}>Edit</Button>
                                         <button type="button" aria-label="Delete page" onClick={() => remove.mutate(page.id)}><Trash2 className="size-4 text-stone-400" /></button>
                                     </div>
                                 </Card>
@@ -302,6 +334,16 @@ export default function TrackablePages() {
                 </QueryState>
             )}
         </div>
+    );
+}
+
+function PageAction({ href, icon, label, dark }: { href: string; icon: string | null | undefined; label: string; dark?: boolean }) {
+    const Icon = iconOf(icon);
+    return (
+        <a className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm ${dark ? 'bg-stone-900 text-white' : 'border border-stone-300 text-stone-800'}`} href={href} target="_blank" rel="noreferrer">
+            <Icon className="size-4" />
+            {label}
+        </a>
     );
 }
 
@@ -316,19 +358,21 @@ export function PagePreview({ page, clientName = '' }: { page: TrackablePage; cl
             <div className="space-y-4 p-5">
                 <h2 className="text-2xl font-semibold">{title}</h2>
                 {description && <p className="whitespace-pre-wrap text-sm text-stone-600">{description}</p>}
-                {page.images.length > 1 && (
+                {page.images.length > 0 && (
                     <div className="grid grid-cols-3 gap-2">
-                        {page.images.map((image) => <img key={image.url} src={image.url} alt={image.name} className="h-24 w-full rounded-lg object-cover" />)}
+                        {page.images.map((image) => <img key={image.key ?? image.url} src={image.url} alt={image.name} className="h-24 w-full rounded-lg object-cover" />)}
                     </div>
                 )}
                 {page.youtubeId && (
                     <iframe title="Video" className="aspect-video w-full rounded-xl" src={`https://www.youtube.com/embed/${page.youtubeId}`} allowFullScreen />
                 )}
                 {map && <iframe title="Map" className="h-56 w-full rounded-xl" src={map} />}
-                <div className="flex flex-wrap gap-2">
-                    {page.websiteUrl && <a className="rounded-full bg-stone-900 px-3 py-1.5 text-sm text-white" href={page.websiteUrl} target="_blank" rel="noreferrer">Open website</a>}
-                    {page.attachmentUrl && <a className="rounded-full border border-stone-300 px-3 py-1.5 text-sm" href={page.attachmentUrl}>{page.attachmentName || 'Download file'}</a>}
-                </div>
+                {(page.websiteUrl || page.attachmentUrl) && (
+                    <div className="flex flex-nowrap items-center gap-3 overflow-x-auto">
+                        {page.websiteUrl && <PageAction href={page.websiteUrl} icon={page.websiteIcon} label="Open website" dark />}
+                        {page.attachmentUrl && <PageAction href={page.attachmentUrl} icon={page.attachmentIcon} label={page.attachmentName || 'Download file'} />}
+                    </div>
+                )}
             </div>
         </article>
     );
