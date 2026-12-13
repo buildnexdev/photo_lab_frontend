@@ -1,8 +1,10 @@
 // Developer by: Buildnexdev.in
 // Devevloper : Nandhakumar@gmail.com
+import { Capacitor } from '@capacitor/core';
 import { encryptPayload, decryptPayload } from '../utils/crypto';
 
 const DEFAULT_PROD_API = '';
+const LIVE_API = 'https://studio-api.buildnexdev.in';
 
 const rawApiUrl = (import.meta.env.VITE_API_URL ?? '').trim();
 const normalizedApiUrl = rawApiUrl.replace(
@@ -10,8 +12,10 @@ const normalizedApiUrl = rawApiUrl.replace(
     DEFAULT_PROD_API,
 );
 
+const nativeApp = typeof window !== 'undefined' && Capacitor.isNativePlatform();
+
 export const API_BASE = (
-    normalizedApiUrl || ''
+    normalizedApiUrl || (nativeApp ? LIVE_API : '')
 ).replace(/\/$/, '');
 
 const REFRESH_TIMEOUT_MS = 12_000;

@@ -54,9 +54,8 @@ const ICONS: { id: string; label: string; Icon: LucideIcon }[] = [
 const iconOf = (id: string | null | undefined) => ICONS.find((icon) => icon.id === id)?.Icon ?? Globe;
 
 const shareLink = (token: string, client: string) => {
-    const url = new URL(`/p/${token}`, API_BASE || window.location.origin);
     const studio = getStudioSlug();
-    if (studio) url.searchParams.set('studio', studio);
+    const url = new URL(studio ? `/p/${encodeURIComponent(studio)}/${token}` : `/p/${token}`, API_BASE || window.location.origin);
     if (client.trim()) url.searchParams.set('client', client.trim());
     return url.toString();
 };

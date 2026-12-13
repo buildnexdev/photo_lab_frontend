@@ -8,12 +8,12 @@ import type { ComponentProps } from 'react';
 type PageData = ComponentProps<typeof PagePreview>['page'];
 
 export default function PublicTrackablePage() {
-    const { token = '' } = useParams();
+    const { token = '', studio } = useParams();
     const [params] = useSearchParams();
     const client = params.get('client') ?? '';
     const page = useQuery({
-        queryKey: ['public-page', token, client],
-        queryFn: () => api.get<PageData>(`/api/public/pages/${token}`, client ? { client } : undefined),
+        queryKey: ['public-page', token, studio, client],
+        queryFn: () => api.get<PageData>(`/api/public/pages/${token}`, { ...(client ? { client } : {}), ...(studio ? { studio } : {}) }),
         enabled: token.length > 0,
         staleTime: Infinity,
         refetchOnWindowFocus: false,

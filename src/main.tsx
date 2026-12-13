@@ -10,8 +10,11 @@ import './index.css';
 import './styles/app.scss';
 import App from './App/App';
 import { AuthProvider } from './hooks/useAuth';
+import { bootNative } from './native';
 import { ApiError } from './services/api';
 import { store } from './store';
+
+void bootNative();
 
 const queryClient = new QueryClient({
     defaultOptions: {

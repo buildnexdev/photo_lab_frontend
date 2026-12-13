@@ -181,6 +181,7 @@ export const router = createBrowserRouter([
                 ],
             },
             { path: 'shop', ...page(() => import('../pages/Shop/PhotoShop')) },
+            { path: 'p/:studio/:token', ...page(() => import('../pages/Trackable/PublicPage')) },
             { path: 'p/:token', ...page(() => import('../pages/Trackable/PublicPage')) },
             { path: 'gallery', ...page(() => import('../pages/gallery/QrGallery')) },
             { path: 'g/:token', ...page(() => import('../pages/gallery/QrGallery')) },

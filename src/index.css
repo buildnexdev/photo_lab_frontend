@@ -256,3 +256,8 @@ main .card, [data-view="grid"] .card, .grid-card {
         padding: 24px;
     }
 }
+
+html.is-native-app body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+}

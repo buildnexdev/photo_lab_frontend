@@ -1,0 +1,12 @@
+{
+    "name": "Buildnex Studio",
+    "short_name": "Studio",
+    "description": "Studio bookings, client pages, galleries, and delivery on your phone.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#141416",
+    "theme_color": "#d97706",
+    "icons": [
+        { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    ]
+}
