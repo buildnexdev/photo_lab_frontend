@@ -122,7 +122,6 @@ export default function AdminPayroll() {
     const staffQ = useQuery({
         queryKey: ['payroll', 'staff'],
         queryFn: () => api.get<StaffRow[]>('/api/payroll/staff'),
-        enabled: creating,
     });
     const listQ = useQuery({
         queryKey: ['payroll', periodMonth],
@@ -470,10 +469,12 @@ export default function AdminPayroll() {
                             if (s?.default_commission_pct) setCommissionPct(String(s.default_commission_pct));
                         }}
                         placeholder={staffQ.isLoading ? 'Loading…' : 'Choose…'}
-                        options={(staffQ.data ?? []).map((s) => ({
-                            value: s.id,
-                            label: `${s.name}${s.day_rate ? ` · day ${money(s.day_rate)}` : ''}${s.monthly_salary ? ` · salary ${money(s.monthly_salary)}` : ''}`,
-                        }))}
+                        options={(staffQ.data ?? [])
+                            .filter((s) => s.id != null)
+                            .map((s) => ({
+                                value: String(s.id),
+                                label: `${s.name}${s.day_rate ? ` · day ${money(s.day_rate)}` : ''}${s.monthly_salary ? ` · salary ${money(s.monthly_salary)}` : ''}`,
+                            }))}
                     />
                     <Select label="Pay type" value={payType} onChange={(e) => setPayType(e.target.value)} options={PAY_TYPES} />
                     {(payType === 'COMMISSION' || payType === 'SHARE') && (

@@ -34,7 +34,7 @@ import {
     Zap,
     type LucideIcon,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, ColorListShell } from '../../components/ui';
 import { Input, Textarea } from '../../components/ui/Form';
 import { Modal } from '../../components/ui/Overlay';
@@ -157,6 +157,11 @@ export default function DayToDayExpenses() {
     const [selectedCategory, setSelectedCategory] = useState<string>('All');
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('All');
     const [searchQuery, setSearchQuery] = useState('');
+    const [searchApplied, setSearchApplied] = useState('');
+    useEffect(() => {
+        const t = window.setTimeout(() => setSearchApplied(searchQuery), 400);
+        return () => window.clearTimeout(t);
+    }, [searchQuery]);
 
     // Modal state for Add/Edit
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -184,7 +189,7 @@ export default function DayToDayExpenses() {
     });
 
     const { data: transactions = [], isLoading: isTxnLoading } = useQuery<FinanceTransaction[]>({
-        queryKey: ['finance', 'transactions', activeStart, activeEnd, filterType, selectedCategory, selectedPaymentMethod, searchQuery],
+        queryKey: ['finance', 'transactions', activeStart, activeEnd, filterType, selectedCategory, selectedPaymentMethod, searchApplied],
         queryFn: () =>
             api.get<FinanceTransaction[]>('/api/finance/transactions', {
                 startDate: activeStart,
@@ -192,8 +197,9 @@ export default function DayToDayExpenses() {
                 type: filterType === 'ALL' ? undefined : filterType,
                 category: selectedCategory === 'All' ? undefined : selectedCategory,
                 paymentMethod: selectedPaymentMethod === 'All' ? undefined : selectedPaymentMethod,
-                search: searchQuery.trim() || undefined,
+                search: searchApplied.trim() || undefined,
             }),
+        placeholderData: (prev) => prev,
     });
 
     // Mutations
@@ -248,10 +254,10 @@ export default function DayToDayExpenses() {
         setIsModalOpen(true);
     };
 
-    const closeModal = () => {
+    const closeModal = useCallback(() => {
         setIsModalOpen(false);
         setEditingTxn(null);
-    };
+    }, []);
 
     const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -818,7 +824,7 @@ export default function DayToDayExpenses() {
                 title={editingTxn ? 'Edit Transaction' : 'Record Transaction'}
                 size="lg"
             >
-                <form onSubmit={handleFormSubmit} className="space-y-5">
+                <form onSubmit={handleFormSubmit} className="finance-txn-form space-y-5">
                     {/* Big Type Selector */}
                     <div className="flex gap-3">
                         <button
@@ -859,14 +865,13 @@ export default function DayToDayExpenses() {
                                 ₹
                             </span>
                             <input
-                                type="number"
-                                step="any"
-                                min="1"
+                                type="text"
+                                inputMode="decimal"
+                                autoComplete="off"
                                 placeholder="0.00"
                                 value={amountRupees}
-                                onChange={(e) => setAmountRupees(e.target.value)}
+                                onChange={(e) => setAmountRupees(e.target.value.replace(/[^\d.]/g, ''))}
                                 required
-                                autoFocus
                                 className={clsx(
                                     'w-full rounded-2xl border-2 py-3 pl-10 pr-4 text-2xl font-black transition-all outline-hidden',
                                     modalType === 'EXPENSE'

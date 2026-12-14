@@ -21,12 +21,6 @@ export async function bootNative() {
     } catch {
         // Keyboard plugin is native-only.
     }
-    document.addEventListener('focusin', (event) => {
-        const el = event.target;
-        if (!(el instanceof HTMLElement)) return;
-        if (!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
-        window.setTimeout(() => el.scrollIntoView({ block: 'center', inline: 'nearest' }), 250);
-    });
     void CapApp.addListener('backButton', ({ canGoBack }) => {
         if (canGoBack || window.history.length > 1) window.history.back();
         else void CapApp.exitApp();

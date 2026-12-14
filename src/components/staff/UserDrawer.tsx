@@ -361,7 +361,7 @@ export function UserDrawer({ id, defaultRole, onClose }: { id: number | 'new' | 
                 }
             }
             toast.success(r.message);
-            await invalidate(['users']);
+            await invalidate(['users', 'payroll']);
             onClose();
         } catch (e) {
             if (!applyFieldErrors(e, setError as never)) toast.error(e);
