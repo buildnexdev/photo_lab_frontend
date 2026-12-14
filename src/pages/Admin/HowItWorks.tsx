@@ -260,9 +260,9 @@ const GUIDE: GuideSection[] = [
             {
                 name: 'Website content',
                 path: '/admin/website',
-                definition: 'The public marketing site: about, portfolio, testimonials. It is not the client gallery.',
-                how: 'Edit copy and images, save, then check the live site.',
-                when: 'Use it for the brochure site. Client photos stay in Galleries.',
+                definition: 'The public marketing site: hero, services, recent work, and reviews. Catalog, packages, and events are not published here.',
+                how: 'Add services and recent-work photos on this page, save, then check the live studio website.',
+                when: 'Use it for the brochure site. Client photos stay in Galleries. Booking services stay in Catalog.',
             },
             {
                 name: 'Settings',

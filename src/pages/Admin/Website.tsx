@@ -61,6 +61,14 @@ interface WebsiteProduct {
     image?: string;
 }
 
+interface WebsiteService {
+    id: string;
+    name: string;
+    summary: string;
+    description: string;
+    image: string;
+}
+
 interface WebsiteSettingsData {
     bannerActive: boolean;
     bannerDiscount: string;
@@ -71,6 +79,7 @@ interface WebsiteSettingsData {
     whyChooseUs: string[];
     slides?: HeroSlideSetting[];
     products?: WebsiteProduct[];
+    siteServices?: WebsiteService[];
 }
 
 const MAX_UPLOAD = 25 * 1024 * 1024;
@@ -83,7 +92,7 @@ export default function AdminWebsite() {
         <div className="space-y-6">
             <PageHeader
                 title="Website Content"
-                subtitle="Customize promotional banners, moving hero slides, brand story, portfolio showcase, and client reviews."
+                subtitle="Only this page is published on the studio website: hero, services, recent work, and reviews."
             />
             <Tabs
                 className="mb-4"
@@ -92,12 +101,14 @@ export default function AdminWebsite() {
                 tabs={[
                     { value: 'hero', label: 'Hero & Promo Banner' },
                     { value: 'about', label: 'Story & Why Choose Us' },
-                    { value: 'portfolio', label: 'Portfolio' },
+                    { value: 'services', label: 'Services' },
+                    { value: 'portfolio', label: 'Recent work' },
                     { value: 'testimonials', label: 'Testimonials' },
                 ]}
             />
             {tab === 'hero' && <HeroBannerSettings />}
             {tab === 'about' && <AboutSettings />}
+            {tab === 'services' && <WebsiteServices />}
             {tab === 'portfolio' && <Portfolio />}
             {tab === 'testimonials' && <Testimonials />}
         </div>
@@ -176,6 +187,7 @@ function HeroBannerSettings() {
                     'Transparent All-Inclusive Pricing & Timely Delivery',
                 ],
                 products: currentWebsite.products ?? [],
+                siteServices: currentWebsite.siteServices ?? [],
                 slides: slides.map((s) => ({ ...s, image: s.imageUrl || s.image || '', imageUrl: s.imageUrl || s.image || '' })),
             };
             const res = await api.send('PUT', '/api/settings/website', payload);
@@ -428,6 +440,7 @@ function AboutSettings() {
                 historyText: historyText.trim(),
                 whyChooseUs: whyChooseUs.filter((p) => p.trim().length > 0),
                 products: currentWebsite.products ?? [],
+                siteServices: currentWebsite.siteServices ?? [],
                 slides: currentWebsite.slides,
             };
             const res = await api.send('PUT', '/api/settings/website', payload);
@@ -528,6 +541,155 @@ function AboutSettings() {
     );
 }
 
+/* ---------------- Website services (public site only) ---------------- */
+
+function WebsiteServices() {
+    const toast = useToast();
+    const invalidate = useInvalidate();
+    const q = useQuery({ queryKey: ['settings'], queryFn: () => api.get<{ website?: WebsiteSettingsData }>('/api/settings') });
+    const [items, setItems] = useState<WebsiteService[]>([]);
+    const [isSaving, setIsSaving] = useState(false);
+    const [uploadingId, setUploadingId] = useState<string | null>(null);
+
+    useEffect(() => {
+        setItems(
+            (q.data?.website?.siteServices ?? []).map((row) => ({
+                id: row.id,
+                name: row.name || '',
+                summary: row.summary || '',
+                description: row.description || '',
+                image: row.image || '',
+            })),
+        );
+    }, [q.data]);
+
+    const save = async (next: WebsiteService[]) => {
+        const currentWebsite = q.data?.website || ({} as Partial<WebsiteSettingsData>);
+        const payload: WebsiteSettingsData = {
+            bannerActive: currentWebsite.bannerActive ?? true,
+            bannerDiscount: currentWebsite.bannerDiscount || '',
+            bannerText: currentWebsite.bannerText || '',
+            couponCode: currentWebsite.couponCode || '',
+            heroSubtitle: currentWebsite.heroSubtitle || '',
+            historyText: currentWebsite.historyText || '',
+            whyChooseUs: currentWebsite.whyChooseUs || [],
+            products: currentWebsite.products ?? [],
+            slides: currentWebsite.slides,
+            siteServices: next,
+        };
+        await api.send('PUT', '/api/settings/website', payload);
+        await invalidate(['settings'], ['site']);
+    };
+
+    const handleSave = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSaving(true);
+        try {
+            await save(items.filter((row) => row.name.trim()));
+            toast.success('Website services saved. These are the only services shown on the public site.');
+        } catch (err) {
+            toast.error(err);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const addItem = () => {
+        setItems([
+            ...items,
+            { id: String(Date.now()), name: '', summary: '', description: '', image: '' },
+        ]);
+    };
+
+    const updateItem = (id: string, patch: Partial<WebsiteService>) => {
+        setItems((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    };
+
+    const removeItem = (id: string) => setItems((prev) => prev.filter((row) => row.id !== id));
+
+    const uploadImage = async (id: string, file: File | undefined) => {
+        if (!file) return;
+        setUploadingId(id);
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await api.send<{ url: string }>('POST', '/api/settings/website-media', fd);
+            updateItem(id, { image: res.data.url });
+            toast.success('Image uploaded');
+        } catch (err) {
+            toast.error(err);
+        } finally {
+            setUploadingId(null);
+        }
+    };
+
+    return (
+        <QueryState query={q}>
+            {() => (
+                <form onSubmit={handleSave} className="space-y-6">
+                    <Card
+                        title={
+                            <div>
+                                <h2 className="font-semibold text-stone-900">Website services</h2>
+                                <p className="text-xs font-normal text-stone-500">
+                                    Shown on the client website only. Catalog / booking services on other pages are not published here.
+                                </p>
+                            </div>
+                        }
+                        actions={
+                            <Button type="button" size="sm" icon={<Plus className="size-4" />} onClick={addItem}>
+                                Add service
+                            </Button>
+                        }
+                    >
+                        {items.length === 0 ? (
+                            <EmptyState title="No website services yet" description="Add the services this studio wants on their public website." action={<Button type="button" onClick={addItem}>Add service</Button>} />
+                        ) : (
+                            <div className="space-y-4">
+                                {items.map((row, idx) => (
+                                    <div key={row.id} className="rounded-xl border border-stone-200 bg-stone-50/50 p-4">
+                                        <div className="mb-3 flex items-center justify-between">
+                                            <span className="text-sm font-semibold text-stone-800">Service {idx + 1}</span>
+                                            <IconButton label="Remove" tone="danger" icon={<Trash2 className="size-4" />} onClick={() => removeItem(row.id)} />
+                                        </div>
+                                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+                                            <div>
+                                                <div className="aspect-[4/3] overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
+                                                    {row.image ? <img src={apiAsset(row.image)} alt="" className="size-full object-cover" /> : null}
+                                                </div>
+                                                <label className="mt-2 block text-xs text-stone-500">
+                                                    Photo
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*"
+                                                        className="mt-1 block w-full text-xs"
+                                                        disabled={uploadingId === row.id}
+                                                        onChange={(e) => uploadImage(row.id, e.target.files?.[0])}
+                                                    />
+                                                </label>
+                                            </div>
+                                            <div className="space-y-3 lg:col-span-3">
+                                                <Input label="Service name" value={row.name} onChange={(e) => updateItem(row.id, { name: e.target.value })} placeholder="e.g. Wedding photography" />
+                                                <Input label="Short line" value={row.summary} onChange={(e) => updateItem(row.id, { summary: e.target.value })} placeholder="e.g. Sacred rituals & candid coverage" />
+                                                <Textarea label="Description" rows={3} value={row.description} onChange={(e) => updateItem(row.id, { description: e.target.value })} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </Card>
+                    <div className="flex justify-end">
+                        <Button type="submit" loading={isSaving}>
+                            Save website services
+                        </Button>
+                    </div>
+                </form>
+            )}
+        </QueryState>
+    );
+}
+
 /* ---------------- Portfolio Management ---------------- */
 
 function Portfolio() {
@@ -544,7 +706,7 @@ function Portfolio() {
     const categories = [...new Set((q.data ?? []).map((p) => p.category))].sort();
     return (
         <Card
-            title="Portfolio"
+            title="Recent work"
             padded={false}
             actions={
                 <Button size="sm" icon={<Upload className="size-4" />} onClick={() => setEditing('new')}>
@@ -552,7 +714,7 @@ function Portfolio() {
                 </Button>
             }
         >
-            <QueryState query={q} isEmpty={(d) => !d.length} empty={<EmptyState title="No portfolio images" description="Upload your best work to show on the website." action={<Button onClick={() => setEditing('new')}>Upload an image</Button>} />}>
+            <QueryState query={q} isEmpty={(d) => !d.length} empty={<EmptyState title="No recent work yet" description="Upload photographs here. Only these images appear on the public website." action={<Button onClick={() => setEditing('new')}>Upload an image</Button>} />}>
                 {(rows) => (
                     <div className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-4">
                         {rows.map((p) => (
@@ -655,7 +817,7 @@ function PortfolioModal({ value, categories, onClose }: { value: PortfolioRow | 
         <Modal
             open={!!value}
             onClose={onClose}
-            title={isNew ? 'Add portfolio image' : 'Edit portfolio image'}
+            title={isNew ? 'Add recent work' : 'Edit recent work'}
             size="lg"
             footer={
                 <>
