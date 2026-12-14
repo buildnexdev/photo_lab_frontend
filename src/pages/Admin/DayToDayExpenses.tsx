@@ -36,12 +36,13 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { CustomerPicker } from '../../components/customer/CustomerPicker';
 import { Button, Card, ColorListShell } from '../../components/ui';
-import { Input, Textarea } from '../../components/ui/Form';
+import { Input, Select, Textarea } from '../../components/ui/Form';
 import { Modal } from '../../components/ui/Overlay';
 import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../hooks/useAuth';
-import { api } from '../../services/api';
+import { api, type Paged } from '../../services/api';
 import { date, money, toPaise, toRupees } from '../../utils/format';
 import './DayToDayExpenses.scss';
 
@@ -56,6 +57,9 @@ interface FinanceTransaction {
     reference_no: string | null;
     description: string;
     transaction_date: string;
+    customer_id?: number | null;
+    customer_name?: string | null;
+    event_id?: number | null;
     created_at?: string;
 }
 
@@ -93,6 +97,8 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
     'Commercial & Brand Shoots': Briefcase,
     'Other Income': Banknote,
 };
+
+const CLIENT_COLLECTION_CATEGORIES = new Set(['Event Booking Advance', 'Event Final Balance']);
 
 const PAYMENT_METHODS = [
     { id: 'CASH', label: 'Cash', colorClass: 'cash' },
@@ -177,6 +183,9 @@ export default function DayToDayExpenses() {
     const [txnReference, setTxnReference] = useState('');
     const [txnDescription, setTxnDescription] = useState('');
     const [txnDate, setTxnDate] = useState(todayStr);
+    const [txnCustomerId, setTxnCustomerId] = useState<number | null>(null);
+    const [txnCustomerName, setTxnCustomerName] = useState('');
+    const [txnEventId, setTxnEventId] = useState('');
 
     // Data Queries
     const { data: categoriesData } = useQuery({
@@ -203,12 +212,21 @@ export default function DayToDayExpenses() {
         placeholderData: (prev) => prev,
     });
 
+    const needsCustomer = modalType === 'INCOME' && CLIENT_COLLECTION_CATEGORIES.has(txnCategory === 'Custom' ? txnCustomCategory : txnCategory);
+    const events = useQuery({
+        queryKey: ['events', 'picker', txnCustomerId],
+        queryFn: () => api.get<Paged<{ id: number; title: string }>>('/api/events', { page: 1, pageSize: 100, customerId: txnCustomerId! }),
+        enabled: Boolean(needsCustomer && txnCustomerId),
+    });
+
     // Mutations
     const saveMutation = useMutation({
         mutationFn: (payload: any) => api.send('POST', '/api/finance/transactions', payload),
         onSuccess: (res: any) => {
             toast.success(res.message || 'Transaction saved successfully');
             queryClient.invalidateQueries({ queryKey: ['finance'] });
+            queryClient.invalidateQueries({ queryKey: ['payments'] });
+            queryClient.invalidateQueries({ queryKey: ['invoices'] });
             closeModal();
         },
         onError: (err: any) => {
@@ -239,6 +257,9 @@ export default function DayToDayExpenses() {
         setTxnReference('');
         setTxnDescription('');
         setTxnDate(todayStr);
+        setTxnCustomerId(null);
+        setTxnCustomerName('');
+        setTxnEventId('');
         setIsModalOpen(true);
     };
 
@@ -252,6 +273,9 @@ export default function DayToDayExpenses() {
         setTxnReference(txn.reference_no || '');
         setTxnDescription(txn.description || '');
         setTxnDate(txn.transaction_date ? txn.transaction_date.slice(0, 10) : todayStr);
+        setTxnCustomerId(txn.customer_id ?? null);
+        setTxnCustomerName(txn.customer_name ?? '');
+        setTxnEventId(txn.event_id ? String(txn.event_id) : '');
         setIsModalOpen(true);
     };
 
@@ -279,6 +303,12 @@ export default function DayToDayExpenses() {
             return;
         }
 
+        const collection = modalType === 'INCOME' && CLIENT_COLLECTION_CATEGORIES.has(categoryFinal);
+        if (collection && !txnCustomerId) {
+            toast.error('Pick the customer so this advance/balance is posted to Payments');
+            return;
+        }
+
         const id = editingTxn ? (editingTxn.id || editingTxn.financeTransactionID) : undefined;
 
         saveMutation.mutate({
@@ -290,6 +320,8 @@ export default function DayToDayExpenses() {
             referenceNo: txnReference.trim() || undefined,
             description: txnDescription.trim(),
             transactionDate: txnDate,
+            customerId: collection ? txnCustomerId : undefined,
+            eventId: collection && txnEventId ? Number(txnEventId) : undefined,
         });
     };
 
@@ -973,6 +1005,34 @@ export default function DayToDayExpenses() {
                             />
                         )}
                     </div>
+
+                    {needsCustomer && (
+                        <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3">
+                            <p className="text-xs font-semibold text-emerald-900">
+                                This is a client collection. Choose the customer so it also appears on Payments management.
+                            </p>
+                            <CustomerPicker
+                                label="Customer"
+                                required
+                                value={txnCustomerId}
+                                initial={txnCustomerId && txnCustomerName ? { id: txnCustomerId, name: txnCustomerName, email: null, phone: null } : null}
+                                onChange={(customer) => {
+                                    setTxnCustomerId(customer?.id ?? null);
+                                    setTxnCustomerName(customer?.name ?? '');
+                                    setTxnEventId('');
+                                }}
+                            />
+                            {txnCustomerId && (
+                                <Select
+                                    label="Event (optional)"
+                                    value={txnEventId}
+                                    onChange={(e) => setTxnEventId(e.target.value)}
+                                    placeholder="Not linked to an event"
+                                    options={(events.data?.items ?? []).map((event) => ({ value: String(event.id), label: event.title }))}
+                                />
+                            )}
+                        </div>
+                    )}
 
                     {/* Payment Mode Selector */}
                     <div>
