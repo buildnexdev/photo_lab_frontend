@@ -5,7 +5,6 @@ import { encryptPayload, decryptPayload } from '../utils/crypto';
 
 const DEFAULT_PROD_API = '';
 const LIVE_API = 'https://studio-api.buildnexdev.in';
-const LIVE_SITE = 'https://studio.buildnexdev.in';
 
 const rawApiUrl = (import.meta.env.VITE_API_URL ?? '').trim();
 const normalizedApiUrl = rawApiUrl.replace(
@@ -19,20 +18,17 @@ export const API_BASE = (
     normalizedApiUrl || (nativeApp ? LIVE_API : '')
 ).replace(/\/$/, '');
 
-/** Customer-facing site for WhatsApp / copy links — never the API host. */
-export function publicShareOrigin(): string {
-    const fromEnv = (import.meta.env.VITE_PUBLIC_SITE_URL ?? '').trim().replace(/\/$/, '');
-    if (fromEnv) return fromEnv;
-    if (typeof window !== 'undefined' && !nativeApp && /^https?:$/.test(window.location.protocol)) {
+/** WhatsApp must hit the API `/p/` HTML so the cover image is in the preview. */
+export function pageShareOrigin(): string {
+    if (API_BASE) return API_BASE;
+    if (typeof window !== 'undefined') {
         const host = window.location.hostname;
-        if (host && host !== 'localhost' && host !== '127.0.0.1') return window.location.origin.replace(/\/$/, '');
+        if (host === 'localhost' || host === '127.0.0.1') return window.location.origin.replace(/\/$/, '');
     }
-    if (API_BASE.includes('studio-api.buildnexdev.in')) return LIVE_SITE;
-    if (API_BASE) return API_BASE.replace('://studio-api.', '://studio.').replace(/\/$/, '');
-    return LIVE_SITE;
+    return LIVE_API;
 }
 
-export function clientPageSlug(name: string) {
+export function companyPageSlug(name: string) {
     return name
         .trim()
         .toLowerCase()

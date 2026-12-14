@@ -8,7 +8,9 @@ import { Field, Input, Select, Textarea } from '../../components/ui/Form';
 import { EmptyState, QueryState } from '../../components/ui/Data';
 import { useToast } from '../../components/ui/Toast';
 import { useInvalidate } from '../../hooks';
-import { api, clientPageSlug, getStudioSlug, publicShareOrigin, type Paged } from '../../services/api';
+import { useAuth } from '../../hooks/useAuth';
+import { useSite } from '../../utils/site';
+import { api, companyPageSlug, getStudioSlug, pageShareOrigin, type Paged } from '../../services/api';
 
 interface PageImage {
     key?: string;
@@ -58,13 +60,10 @@ const ICONS: { id: string; label: string; Icon: LucideIcon }[] = [
 
 const iconOf = (id: string | null | undefined) => ICONS.find((icon) => icon.id === id)?.Icon ?? Globe;
 
-const shareLink = (token: string, client: string) => {
-    const studio = getStudioSlug();
-    const who = clientPageSlug(client);
-    const origin = publicShareOrigin();
-    if (studio && who) return `${origin}/p/${encodeURIComponent(studio)}/${who}/${token}`;
-    if (studio) return `${origin}/p/${encodeURIComponent(studio)}/${token}`;
-    if (who) return `${origin}/p/${who}/${token}`;
+const shareLink = (token: string, companyName: string) => {
+    const brand = companyPageSlug(companyName) || getStudioSlug();
+    const origin = pageShareOrigin();
+    if (brand) return `${origin}/p/${encodeURIComponent(brand)}/${token}`;
     return `${origin}/p/${token}`;
 };
 
@@ -91,7 +90,10 @@ const fillMessage = (message: string, title: string, link: string, client: strin
 
 export default function TrackablePages() {
     const toast = useToast();
+    const { user } = useAuth();
+    const site = useSite();
     const invalidate = useInvalidate();
+    const companyName = user?.companyName?.trim() || site.data?.studio?.name?.trim() || '';
     const list = useQuery({ queryKey: ['trackable-pages'], queryFn: () => api.get<TrackablePage[]>('/api/pages') });
     const [mode, setMode] = useState<'list' | 'edit' | 'preview'>('list');
     const [editingId, setEditingId] = useState<number | null>(null);
@@ -245,7 +247,7 @@ export default function TrackablePages() {
         onError: (error) => toast.error(error),
     });
 
-    const link = created ? shareLink(created.token, clientName) : '';
+    const link = created ? shareLink(created.token, companyName) : '';
     const outgoing = useMemo(() => (created ? fillMessage(message, created.title, link, clientName) : ''), [created, message, link, clientName]);
     const copy = (text: string, ok: string) => navigator.clipboard.writeText(text).then(() => toast.success(ok));
 
