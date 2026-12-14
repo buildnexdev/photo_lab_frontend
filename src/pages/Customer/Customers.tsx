@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { CustomerDrawer } from '../../components/customer/CustomerDrawer';
 import { PageFooter } from '../../components/staff/StaffDirectory';
 import { Avatar } from '../../components/staff/staffCommon';
-import { EmptyState, QueryState, SearchInput } from '../../components/ui/Data';
+import { EmptyState, QueryState, SearchInput, StatusBadge } from '../../components/ui/Data';
 import { api, type Paged } from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 import { date, money, titleCase } from '../../utils/format';
@@ -37,6 +37,9 @@ interface CustomerRow {
     bookings: number;
     events: number;
     lifetime_value: number;
+    pipeline_status?: string | null;
+    follow_up_status?: string | null;
+    next_follow_up_at?: string | null;
 }
 
 export default function AdminCustomers() {
@@ -103,6 +106,8 @@ export default function AdminCustomers() {
                                                     <th className="w-14">S.No</th>
                                                     <th>Customer</th>
                                                     <th>City</th>
+                                                    <th>Status</th>
+                                                    <th>Next follow-up</th>
                                                     <th className="text-center">Bookings</th>
                                                     <th className="text-center">Events</th>
                                                     <th className="text-right">Lifetime value</th>
@@ -145,6 +150,11 @@ export default function AdminCustomers() {
                                                                 <span className="text-stone-300">—</span>
                                                             )}
                                                         </td>
+                                                        <td>
+                                                            <StatusBadge status={r.pipeline_status || 'FOLLOW_UP'} />
+                                                            <p className="mt-1 text-xs text-stone-500">{titleCase(r.follow_up_status || 'PENDING')}</p>
+                                                        </td>
+                                                        <td className="text-stone-600">{r.next_follow_up_at ? date(r.next_follow_up_at) : '—'}</td>
                                                         <td className="text-center font-semibold text-stone-800">{r.bookings}</td>
                                                         <td className="text-center font-semibold text-stone-800">{r.events}</td>
                                                         <td className="text-right font-semibold text-stone-900">{money(r.lifetime_value)}</td>
@@ -188,6 +198,11 @@ export default function AdminCustomers() {
                                                                     {r.phone && r.email ? ' · ' : null}
                                                                     {r.email ?? (!r.phone ? '—' : null)}
                                                                 </p>
+                                                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                                                    <StatusBadge status={r.pipeline_status || 'FOLLOW_UP'} />
+                                                                    <span className="text-xs text-stone-500">Follow-up {titleCase(r.follow_up_status || 'PENDING')}</span>
+                                                                </div>
+                                                                {r.next_follow_up_at ? <p className="mt-1 text-xs text-stone-500">Next follow-up {date(r.next_follow_up_at)}</p> : null}
                                                             </div>
                                                         </div>
                                                         <div className="mt-4 grid grid-cols-2 gap-2 text-xs">

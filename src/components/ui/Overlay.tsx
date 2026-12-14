@@ -38,12 +38,14 @@ export function Modal({
     const panel = useRef<HTMLDivElement>(null);
     useLockScroll(open);
     useEffect(() => {
+        if (open) panel.current?.focus();
+    }, [open]);
+    useEffect(() => {
         if (!open) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape' && dismissible) onClose();
         };
         window.addEventListener('keydown', onKey);
-        panel.current?.focus();
         return () => window.removeEventListener('keydown', onKey);
     }, [open, onClose, dismissible]);
     if (!open) return null;

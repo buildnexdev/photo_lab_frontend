@@ -12,10 +12,10 @@ import { z } from 'zod';
 import { api, applyFieldErrors } from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 import { useInvalidate } from '../../hooks';
-import { digitsOnly10, emailRule, phoneRule } from '../../helpers/validation';
+import { digitsOnly10, optionalPhone } from '../../helpers/validation';
 import { date, dateTime, money, titleCase } from '../../utils/format';
 import { ORDER_TYPE_LABELS, type OrderType } from '../../types';
-import { FormGrid, Input, PasswordInput, Textarea } from '../ui/Form';
+import { FormGrid, Input, PasswordInput, Select, Textarea } from '../ui/Form';
 import { Drawer, useConfirm } from '../ui/Overlay';
 import { StatusBadge } from '../ui/Data';
 import { useToast } from '../ui/Toast';
@@ -35,11 +35,15 @@ export interface CustomerDetail {
     state: string | null;
     pincode: string | null;
     notes: string | null;
+    pipeline_status?: string | null;
+    follow_up_status?: string | null;
+    next_follow_up_at?: string | null;
     photo_url?: string | null;
     bookings: { id: number; booking_no: string; event_type: string; event_date: string; status: string; total_amount: number; paid_amount: number }[];
     events: { id: number; event_code: string; title: string; event_date: string; status: string }[];
     orders: { id: number; order_no: string; type: OrderType; status: string; total: number; created_at: string }[];
     payments: { id: number; payment_no: string; purpose: string; amount: number; status: string; method: string | null; paid_at: string | null; created_at: string }[];
+    pages?: { id: number; title: string; token: string; event_id: number | null; event_title?: string | null; updated_at: string }[];
 }
 
 const PHOTO_ACCEPT = /^image\/(jpeg|png|webp)$/i;
@@ -48,8 +52,8 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const schema = z
     .object({
         name: z.string().trim().min(2, 'Enter the name').max(120),
-        email: emailRule,
-        phone: phoneRule,
+        email: z.union([z.literal(''), z.string().trim().email('Enter a valid email').max(190)]),
+        phone: optionalPhone,
         password: z.union([z.literal(''), z.string().min(8, 'At least 8 characters')]),
         confirmPassword: z.string(),
         address: z.string().trim().max(255),
@@ -57,22 +61,25 @@ const schema = z
         state: z.string().trim().max(80),
         pincode: z.string().trim().refine((v) => !v || /^\d{6}$/.test(v), 'Enter a 6-digit PIN code'),
         notes: z.string().trim().max(2000),
+        pipelineStatus: z.enum(['FOLLOW_UP', 'QUOTATION_REJECTED', 'COMPLETED']),
+        followUpStatus: z.enum(['PENDING', 'SCHEDULED', 'DONE']),
+        nextFollowUpAt: z.string(),
     })
     .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
 type Form = z.infer<typeof schema>;
 
-const blank: Form = { name: '', email: '', phone: '', password: '', confirmPassword: '', address: '', city: '', state: '', pincode: '', notes: '' };
-const toForm = (c: CustomerDetail): Form => ({ ...blank, name: c.name, email: c.email ?? '', phone: c.phone ?? '', address: c.address ?? '', city: c.city ?? '', state: c.state ?? '', pincode: c.pincode ?? '', notes: c.notes ?? '' });
+const blank: Form = { name: '', email: '', phone: '', password: '', confirmPassword: '', address: '', city: '', state: '', pincode: '', notes: '', pipelineStatus: 'FOLLOW_UP', followUpStatus: 'PENDING', nextFollowUpAt: '' };
+const toForm = (c: CustomerDetail): Form => ({ ...blank, name: c.name, email: c.email ?? '', phone: c.phone ?? '', address: c.address ?? '', city: c.city ?? '', state: c.state ?? '', pincode: c.pincode ?? '', notes: c.notes ?? '', pipelineStatus: (c.pipeline_status as Form['pipelineStatus']) || 'FOLLOW_UP', followUpStatus: (c.follow_up_status as Form['followUpStatus']) || 'PENDING', nextFollowUpAt: c.next_follow_up_at ? String(c.next_follow_up_at).slice(0, 10) : '' });
 
 const SECTIONS = [
-    { title: 'Account details', hint: 'Name and contact details', icon: ClipboardList, fields: ['name', 'email', 'phone'] },
+    { title: 'Account details', hint: 'Name and contact details', icon: ClipboardList, fields: ['name', 'email', 'phone', 'pipelineStatus', 'followUpStatus', 'nextFollowUpAt'] },
     { title: 'Address', hint: 'Where they live', icon: MapPin, fields: ['address', 'city', 'state', 'pincode'] },
     { title: 'Password', hint: 'Online account sign-in', icon: KeyRound, fields: ['password', 'confirmPassword'] },
     { title: 'Notes', hint: 'Internal notes for the team', icon: NotebookPen, fields: ['notes'] },
     { title: 'History', hint: 'Bookings, events, orders, payments', icon: History, fields: [] },
 ] as const;
 
-type HistoryTab = 'bookings' | 'events' | 'orders' | 'payments';
+type HistoryTab = 'bookings' | 'events' | 'orders' | 'payments' | 'pages';
 
 function Panel({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
     return (
@@ -169,7 +176,7 @@ export function CustomerDrawer({ id, onClose, onCreated }: { id: number | 'new' 
         if (idx >= 0) setStep(idx);
     };
     const submit = handleSubmit(async (v) => {
-        const body = { name: v.name, email: v.email, phone: v.phone, password: v.password || undefined, address: v.address || null, city: v.city || null, state: v.state || null, pincode: v.pincode || null, notes: v.notes || null };
+        const body = { name: v.name, email: v.email || null, phone: v.phone || null, password: v.password || undefined, address: v.address || null, city: v.city || null, state: v.state || null, pincode: v.pincode || null, notes: v.notes || null, pipelineStatus: v.pipelineStatus, followUpStatus: v.followUpStatus, nextFollowUpAt: v.nextFollowUpAt || null };
         try {
             const r = isNew ? await api.send<{ id: number }>('POST', '/api/customers', body) : await api.send<{ id: number }>('PUT', `/api/customers/${id}`, body);
             const customerId = r.data.id;
@@ -368,19 +375,41 @@ export function CustomerDrawer({ id, onClose, onCreated }: { id: number | 'new' 
                                     <Panel icon={<Pencil className="size-4 text-amber-500" />} title="Personal information">
                                         <FormGrid>
                                             <Input label="Full name" required {...register('name')} error={errors.name?.message} />
-                                            <Input label="Email" type="email" required {...register('email')} error={errors.email?.message} hint="Must include @" />
+                                            <Input label="Email" type="email" {...register('email')} error={errors.email?.message} hint="Optional" />
                                             <Input
                                                 label="Phone"
                                                 type="tel"
                                                 inputMode="numeric"
                                                 maxLength={10}
-                                                required
                                                 {...register('phone', {
                                                     onChange: (e) => setValue('phone', digitsOnly10(e.target.value), { shouldValidate: true }),
                                                 })}
                                                 error={errors.phone?.message}
-                                                hint="Exactly 10 digits"
+                                                hint="Optional 10-digit number"
                                             />
+                                        </FormGrid>
+                                    </Panel>
+                                    <Panel icon={<History className="size-4 text-amber-500" />} title="Follow up">
+                                        <FormGrid>
+                                            <Select
+                                                label="Current status"
+                                                {...register('pipelineStatus')}
+                                                options={[
+                                                    { value: 'FOLLOW_UP', label: 'Follow up' },
+                                                    { value: 'QUOTATION_REJECTED', label: 'Quotation rejected' },
+                                                    { value: 'COMPLETED', label: 'Completed' },
+                                                ]}
+                                            />
+                                            <Select
+                                                label="Follow-up status"
+                                                {...register('followUpStatus')}
+                                                options={[
+                                                    { value: 'PENDING', label: 'Pending' },
+                                                    { value: 'SCHEDULED', label: 'Scheduled' },
+                                                    { value: 'DONE', label: 'Done' },
+                                                ]}
+                                            />
+                                            <Input label="Next follow-up date" type="date" {...register('nextFollowUpAt')} error={errors.nextFollowUpAt?.message} />
                                         </FormGrid>
                                     </Panel>
                                 </>
@@ -435,6 +464,7 @@ const HISTORY_TABS: { value: HistoryTab; label: string; icon: typeof CalendarChe
     { value: 'events', label: 'Events', icon: Sparkles, on: 'bg-violet-500 text-white', chip: 'bg-violet-50 text-violet-600' },
     { value: 'orders', label: 'Orders', icon: ShoppingBag, on: 'bg-amber-500 text-white', chip: 'bg-amber-50 text-amber-600' },
     { value: 'payments', label: 'Payments', icon: IndianRupee, on: 'bg-emerald-500 text-white', chip: 'bg-emerald-50 text-emerald-600' },
+    { value: 'pages', label: 'Client pages', icon: NotebookPen, on: 'bg-rose-500 text-white', chip: 'bg-rose-50 text-rose-600' },
 ];
 
 function HistoryPanel({ c, tab, onTab }: { c: CustomerDetail; tab: HistoryTab; onTab: (t: HistoryTab) => void }) {
@@ -443,7 +473,7 @@ function HistoryPanel({ c, tab, onTab }: { c: CustomerDetail; tab: HistoryTab; o
         <div className="space-y-3">
             <div className="flex flex-wrap gap-2" role="tablist">
                 {HISTORY_TABS.map((t) => {
-                    const count = c[t.value].length;
+                    const count = (t.value === 'pages' ? c.pages ?? [] : c[t.value]).length;
                     const selected = tab === t.value;
                     return (
                         <button key={t.value} type="button" role="tab" aria-selected={selected} onClick={() => onTab(t.value)} className={clsx('inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors', selected ? t.on : 'bg-stone-100 text-stone-600 hover:bg-stone-200')}>
@@ -454,7 +484,7 @@ function HistoryPanel({ c, tab, onTab }: { c: CustomerDetail; tab: HistoryTab; o
                     );
                 })}
             </div>
-            {!c[tab].length ? (
+            {!(tab === 'pages' ? c.pages ?? [] : c[tab]).length ? (
                 <p className="rounded-2xl border-2 border-dashed border-stone-200 px-4 py-10 text-center text-sm text-stone-500">No {active.label.toLowerCase()} yet</p>
             ) : (
                 <ul className="space-y-2">
@@ -465,6 +495,10 @@ function HistoryPanel({ c, tab, onTab }: { c: CustomerDetail; tab: HistoryTab; o
                     {tab === 'events' && c.events.map((e) => <HistoryCard key={e.id} href={`/admin/events/${e.id}`} tone={active.chip} icon={<Sparkles className="size-4" />} title={e.title} meta={date(e.event_date)} status={e.status} />)}
                     {tab === 'orders' && c.orders.map((o) => <HistoryCard key={o.id} href={`/admin/orders?open=${o.id}`} tone={active.chip} icon={<ShoppingBag className="size-4" />} title={o.order_no} meta={ORDER_TYPE_LABELS[o.type]} amount={money(o.total)} status={o.status} />)}
                     {tab === 'payments' && c.payments.map((p) => <HistoryCard key={p.id} tone={active.chip} icon={<IndianRupee className="size-4" />} title={p.payment_no} meta={`${titleCase(p.purpose)} · ${date(p.paid_at ?? p.created_at)}`} amount={money(p.amount)} status={p.status} />)}
+                    {tab === 'pages' &&
+                        (c.pages ?? []).map((p) => (
+                            <HistoryCard key={p.id} href="/admin/pages" tone={active.chip} icon={<NotebookPen className="size-4" />} title={p.title} meta={[p.event_title, date(p.updated_at)].filter(Boolean).join(' · ')} status="SENT" />
+                        ))}
                 </ul>
             )}
         </div>

@@ -46,9 +46,22 @@ export const masterPageMenu: MenuGroup = {
         services: item({ id: 'services', text: 'Services', path: '/admin/services', icon: 'Briefcase', anyOf: ['pricing.manage'] }),
         packages: item({ id: 'packages', text: 'Packages', path: '/admin/packages', icon: 'Package', anyOf: ['pricing.manage'] }),
         coupons: item({ id: 'coupons', text: 'Coupons', path: '/admin/coupons', icon: 'Tag', anyOf: ['pricing.manage'] }),
-        productTypes: item({ id: 'productTypes', text: 'Product types', path: '/admin/product-types', icon: 'Layers', anyOf: ['pricing.manage', 'orders.view'] }),
-        products: item({ id: 'products', text: 'Products & Frames', path: '/admin/products', icon: 'ShoppingBag', anyOf: ['pricing.manage', 'orders.view'] }),
         companies: item({ id: 'companies', text: 'Companies & Studios', path: '/admin/companies', icon: 'Building2', roles: ['SUPER_ADMIN'] }),
+    },
+};
+
+/** Print shop: catalog, orders, production and dispatch. */
+export const clientStorePageMenu: MenuGroup = {
+    id: 'clientStore',
+    text: 'Client Store',
+    path: '/admin/products',
+    icon: 'Store',
+    subMenu: {
+        productTypes: item({ id: 'productTypes', text: 'Product Types', path: '/admin/product-types', icon: 'Layers', anyOf: ['pricing.manage', 'orders.view'] }),
+        products: item({ id: 'products', text: 'Products & Frames', path: '/admin/products', icon: 'ShoppingBag', anyOf: ['pricing.manage', 'orders.view'] }),
+        orders: item({ id: 'orders', text: 'Orders', path: '/admin/orders', icon: 'ShoppingBag', anyOf: ['orders.view', 'orders.manage'] }),
+        delivery: item({ id: 'delivery', text: 'Delivery', path: '/admin/delivery', icon: 'Truck', anyOf: ['delivery.manage'] }),
+        printing: item({ id: 'printing', text: 'Printing', path: '/admin/printing', icon: 'Printer', anyOf: ['printing.manage'] }),
     },
 };
 
@@ -87,9 +100,6 @@ export const operationPageMenu: MenuGroup = {
         manageQr: item({ id: 'manageQr', text: 'Manage QR', path: '/admin/qr', icon: 'ScanLine', end: true, anyOf: ['galleries.manage'] }),
         liveUpload: item({ id: 'liveUpload', text: 'Live Camera Upload', path: '/admin/upload', icon: 'Camera', anyOf: ['photos.manage', 'events.manage'] }),
         photos: item({ id: 'photos', text: 'Photos', path: '/admin/photos', icon: 'Image', anyOf: ['photos.manage'] }),
-        orders: item({ id: 'orders', text: 'Orders', path: '/admin/orders', icon: 'ShoppingBag', anyOf: ['orders.view', 'orders.manage'] }),
-        printing: item({ id: 'printing', text: 'Printing', path: '/admin/printing', icon: 'Printer', anyOf: ['printing.manage'] }),
-        delivery: item({ id: 'delivery', text: 'Delivery', path: '/admin/delivery', icon: 'Truck', anyOf: ['delivery.manage'] }),
         equipment: item({ id: 'equipment', text: 'Asset management', path: '/admin/assets', icon: 'Package', anyOf: ['events.view', 'events.manage'] }),
     },
 };
@@ -122,9 +132,9 @@ export const reportsPageMenu: MenuGroup = {
 export const userManagementPageMenu = masterPageMenu;
 export const customerManagementPageMenu = masterPageMenu;
 export const packageManagementPageMenu = masterPageMenu;
-export const productManagementPageMenu = masterPageMenu;
+export const productManagementPageMenu = clientStorePageMenu;
 export const eventManagementPageMenu = operationPageMenu;
-export const orderManagementPageMenu = operationPageMenu;
+export const orderManagementPageMenu = clientStorePageMenu;
 export const assetManagementPageMenu = operationPageMenu;
 
 export const adminOverviewMenu: MenuGroup = {
@@ -141,6 +151,7 @@ export const adminMenus: MenuGroup[] = [
     masterPageMenu,
     operationPageMenu,
     financePageMenu,
+    clientStorePageMenu,
     reportsPageMenu,
     settingsPageMenu,
     {
@@ -150,6 +161,15 @@ export const adminMenus: MenuGroup[] = [
         icon: 'Ticket',
         subMenu: {
             tickets: item({ id: 'adminTickets', text: 'Tickets', path: '/admin/tickets', icon: 'Ticket' }),
+        },
+    },
+    {
+        id: 'help',
+        text: 'Help',
+        path: '/admin/guide',
+        icon: 'CircleHelp',
+        subMenu: {
+            guide: item({ id: 'studioGuide', text: 'How it works', path: '/admin/guide', icon: 'CircleHelp' }),
         },
     },
 ];

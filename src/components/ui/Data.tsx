@@ -70,7 +70,7 @@ export function QueryState<T>({
 
 const STATUS_TONES: Record<string, string> = {
     // greens
-    CONFIRMED: 'emerald', COMPLETED: 'emerald', SUCCESS: 'emerald', PAID: 'emerald', DELIVERED: 'emerald', APPROVED: 'emerald', PUBLISHED: 'emerald', ACTIVE: 'emerald', READY: 'emerald', ACCEPTED: 'emerald', DONE: 'emerald', GRANTED: 'emerald', RESOLVED: 'emerald', EDITED: 'emerald',
+    CONFIRMED: 'emerald', COMPLETED: 'emerald', SUCCESS: 'emerald', PAID: 'emerald', DELIVERED: 'emerald', APPROVED: 'emerald', PUBLISHED: 'emerald', ACTIVE: 'emerald', READY: 'emerald', ACCEPTED: 'emerald', DONE: 'emerald', GRANTED: 'emerald', RESOLVED: 'emerald', EDITED: 'emerald', FOLLOW_UP: 'amber', SCHEDULED: 'sky', QUOTATION_REJECTED: 'red',
     // ambers
     ENQUIRY: 'amber', QUOTED: 'amber', ADVANCE_PENDING: 'amber', PENDING: 'amber', PROCESSING: 'amber', CREATED: 'amber', SENT: 'amber', QUEUED: 'amber', SUBMITTED: 'amber', REVISION_REQUESTED: 'amber', PARTIAL: 'amber', UPLOADING: 'amber', EDITING: 'amber', OPEN: 'amber', UNPAID: 'amber', DRAFT: 'stone', ASSIGNED: 'amber', MAINTENANCE: 'amber', FAIR: 'amber', POOR: 'amber',
     AVAILABLE: 'emerald', EXCELLENT: 'emerald', GOOD: 'emerald', IN_USE: 'sky',
@@ -372,7 +372,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', classN
                 onChange={(e) => setLocal(e.target.value)}
                 placeholder={placeholder}
                 aria-label={placeholder}
-                className={clsx('h-10 w-full appearance-none border border-stone-300 bg-white pl-9 pr-3 text-sm shadow-sm placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20', inputClassName ?? 'rounded-xl')}
+                className={clsx('h-10 w-full appearance-none border border-stone-300 bg-white pl-9 pr-3 text-base shadow-sm placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 sm:text-sm', inputClassName ?? 'rounded-xl')}
             />
         </div>
     );

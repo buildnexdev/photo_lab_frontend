@@ -59,16 +59,6 @@ const adminNav: NavSection[] = [
             { to: '/admin/services', label: 'Services', icon: Briefcase, anyOf: ['pricing.manage'] },
             { to: '/admin/packages', label: 'Packages', icon: PackageIcon, anyOf: ['pricing.manage'] },
             { to: '/admin/coupons', label: 'Coupons', icon: Tag, anyOf: ['pricing.manage'] },
-            { to: '/admin/product-types', label: 'Product types', icon: Layers, anyOf: ['pricing.manage', 'orders.view'] },
-        ],
-    },
-    {
-        title: 'Settings',
-        items: [
-            { to: '/admin/website', label: 'Website content', icon: Globe, anyOf: ['pricing.manage'] },
-            { to: '/admin/settings', label: 'Settings', icon: Settings, anyOf: ['settings.manage', 'pricing.manage', 'roles.manage'] },
-            { to: '/admin/audit-logs', label: 'Audit logs', icon: ShieldCheck, anyOf: ['audit.view'] },
-            { to: '/admin/user-access-control', label: 'User access control', icon: KeyRound, anyOf: ['roles.manage', 'users.manage'] },
         ],
     },
     {
@@ -77,10 +67,8 @@ const adminNav: NavSection[] = [
             { to: '/admin/bookings', label: 'Bookings', icon: CalendarCheck, anyOf: ['bookings.view', 'bookings.manage'] },
             { to: '/admin/events', label: 'Events', icon: Calendar, anyOf: ['events.view', 'events.manage'] },
             { to: '/admin/galleries', label: 'Galleries and QR', icon: Images, anyOf: ['galleries.manage'] },
+            { to: '/admin/pages', label: 'Client pages', icon: BookOpen, anyOf: ['galleries.manage', 'pricing.manage', 'events.manage'] },
             { to: '/admin/photos', label: 'Photos', icon: Image, anyOf: ['photos.manage'] },
-            { to: '/admin/orders', label: 'Orders', icon: ShoppingBag, anyOf: ['orders.view', 'orders.manage'] },
-            { to: '/admin/printing', label: 'Printing', icon: Printer, anyOf: ['printing.manage'] },
-            { to: '/admin/delivery', label: 'Delivery', icon: Truck, anyOf: ['delivery.manage'] },
             { to: '/admin/assets', label: 'Asset management', icon: Camera, anyOf: ['events.view', 'events.manage'] },
         ],
     },
@@ -94,9 +82,34 @@ const adminNav: NavSection[] = [
         ],
     },
     {
+        title: 'Client Store',
+        items: [
+            { to: '/admin/product-types', label: 'Product Types', icon: Layers, anyOf: ['pricing.manage', 'orders.view'] },
+            { to: '/admin/products', label: 'Products & Frames', icon: ShoppingBag, anyOf: ['pricing.manage', 'orders.view'] },
+            { to: '/admin/orders', label: 'Orders', icon: ShoppingBag, anyOf: ['orders.view', 'orders.manage'] },
+            { to: '/admin/delivery', label: 'Delivery', icon: Truck, anyOf: ['delivery.manage'] },
+            { to: '/admin/printing', label: 'Printing', icon: Printer, anyOf: ['printing.manage'] },
+        ],
+    },
+    {
         title: 'Report',
         items: [
             { to: '/admin/reports', label: 'All reports', icon: BarChart3, anyOf: ['reports.view'] },
+        ],
+    },
+    {
+        title: 'Settings',
+        items: [
+            { to: '/admin/website', label: 'Website content', icon: Globe, anyOf: ['pricing.manage'] },
+            { to: '/admin/settings', label: 'Settings', icon: Settings, anyOf: ['settings.manage', 'pricing.manage', 'roles.manage'] },
+            { to: '/admin/audit-logs', label: 'Audit logs', icon: ShieldCheck, anyOf: ['audit.view'] },
+            { to: '/admin/user-access-control', label: 'User access control', icon: KeyRound, anyOf: ['roles.manage', 'users.manage'] },
+        ],
+    },
+    {
+        title: 'Help',
+        items: [
+            { to: '/admin/guide', label: 'How it works', icon: BookOpen },
         ],
     },
 ];

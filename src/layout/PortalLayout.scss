@@ -1,7 +1,8 @@
 // Components layer so Tailwind utilities (lg:hidden, etc.) can still override these.
 @layer components {
 .portal-shell {
-    min-height: 100dvh;
+    min-height: 100vh;
+    min-height: 100lvh;
     background: var(--portal-bg);
     font-family: var(--font-sans);
 
@@ -11,7 +12,8 @@
 }
 
 .portal-grid {
-    min-height: 100dvh;
+    min-height: 100vh;
+    min-height: 100lvh;
 
     @media (min-width: 1024px) {
         display: grid;
@@ -234,7 +236,8 @@
     min-width: 0;
     flex: 1;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: 100vh;
+    min-height: 100lvh;
 }
 
 .portal-topbar {

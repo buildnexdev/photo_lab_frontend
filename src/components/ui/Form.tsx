@@ -6,7 +6,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 const control =
-    'block w-full rounded-lg border bg-white px-3 text-sm text-stone-900 shadow-sm placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-stone-100 disabled:text-stone-500';
+    'block w-full rounded-lg border bg-white px-3 text-base sm:text-sm text-stone-900 shadow-sm placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-stone-100 disabled:text-stone-500';
 
 export function Field({ label, error, hint, children, required, className, htmlFor }: { label?: ReactNode; error?: string; hint?: ReactNode; children: ReactNode; required?: boolean; className?: string; htmlFor?: string }) {
     return (

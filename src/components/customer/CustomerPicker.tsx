@@ -67,7 +67,6 @@ export function CustomerPicker({ value, onChange, error, label = 'Customer', req
         const phone = draft.phone.trim();
         const email = draft.email.trim();
         if (name.length < 2) return setAddError('Enter the customer name');
-        if (!phone && !email) return setAddError('Enter a phone number or an email');
         if (phone && !/^\+?[0-9\s-]{8,16}$/.test(phone)) return setAddError('Enter a valid phone number');
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setAddError('Enter a valid email');
         setSaving(true);
@@ -85,7 +84,7 @@ export function CustomerPicker({ value, onChange, error, label = 'Customer', req
 
     const q = useQuery({
         queryKey: ['customers', 'picker', debounced],
-        queryFn: () => api.get<Paged<CustomerOption>>('/api/customers', { search: debounced || undefined, pageSize: 10 }),
+        queryFn: () => api.get<Paged<CustomerOption>>('/api/customers', { search: debounced || undefined, pageSize: 100 }),
         enabled: open,
         staleTime: 30_000,
     });

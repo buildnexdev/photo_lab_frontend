@@ -2,12 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Copy, FileText, Globe, Image as ImageIcon, ImagePlus, Link2, MapPin, Phone, Plus, Trash2, Video } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { CustomerPicker } from '../../components/customer/CustomerPicker';
 import { Button, Card } from '../../components/ui';
 import { Field, Input, Select, Textarea } from '../../components/ui/Form';
 import { EmptyState, QueryState } from '../../components/ui/Data';
 import { useToast } from '../../components/ui/Toast';
 import { useInvalidate } from '../../hooks';
-import { API_BASE, api, getStudioSlug } from '../../services/api';
+import { API_BASE, api, getStudioSlug, type Paged } from '../../services/api';
 
 interface PageImage {
     key?: string;
@@ -32,6 +33,10 @@ interface TrackablePage {
     mapQuery: string | null;
     shareMessage: string | null;
     token: string;
+    customerId?: number | null;
+    eventId?: number | null;
+    customerName?: string | null;
+    eventTitle?: string | null;
     stats?: { views: number; clients: number; lastOpenedAt: string | null };
 }
 
@@ -60,13 +65,23 @@ const shareLink = (token: string, client: string) => {
     return url.toString();
 };
 
-const openStats = (page: TrackablePage) => {
+const openCount = (page: TrackablePage) => {
     const views = page.stats?.views ?? 0;
-    const last = page.stats?.lastOpenedAt;
-    if (!last) return `${views} ${views === 1 ? 'open' : 'opens'} · not opened yet`;
-    const time = new Date(last).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
-    return `${views} ${views === 1 ? 'open' : 'opens'} · last opened at ${time}`;
+    return `${views} ${views === 1 ? 'open' : 'opens'}`;
 };
+
+const lastOpenedLine = (page: TrackablePage) => {
+    const last = page.stats?.lastOpenedAt;
+    if (!last) return 'Not opened yet';
+    const at = new Date(last);
+    const date = at.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const time = at.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+    return `Last opened ${date} at ${time}`;
+};
+
+function GreenDot() {
+    return <span className="inline-block size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />;
+}
 
 const fillMessage = (message: string, title: string, link: string, client: string) =>
     message.replaceAll('{link}', link).replaceAll('@clientName', client.trim() || 'there').replaceAll('{title}', title);
@@ -91,6 +106,13 @@ export default function TrackablePages() {
     const [created, setCreated] = useState<TrackablePage | null>(null);
     const [clientName, setClientName] = useState('');
     const [message, setMessage] = useState('');
+    const [customerId, setCustomerId] = useState<number | null>(null);
+    const [eventId, setEventId] = useState('');
+    const events = useQuery({
+        queryKey: ['events', 'picker', customerId],
+        queryFn: () => api.get<Paged<{ id: number; title: string }>>('/api/events', { page: 1, pageSize: 100, customerId: customerId! }),
+        enabled: Boolean(customerId),
+    });
 
     const combined = slots;
 
@@ -109,6 +131,8 @@ export default function TrackablePages() {
         setYoutubeUrl('');
         setMapQuery('');
         setClientName('');
+        setCustomerId(null);
+        setEventId('');
     };
 
     const startNew = () => {
@@ -133,6 +157,9 @@ export default function TrackablePages() {
         setYoutubeUrl(page.youtubeUrl ?? '');
         setMapQuery(page.mapQuery ?? '');
         setMessage(page.shareMessage ?? '');
+        setCustomerId(page.customerId ?? null);
+        setEventId(page.eventId ? String(page.eventId) : '');
+        if (page.customerName) setClientName(page.customerName);
         setMode('edit');
     };
 
@@ -172,6 +199,8 @@ export default function TrackablePages() {
             mapQuery,
             keepKeys: combined.filter((entry) => entry.kind === 'saved').map((entry) => entry.image.key).filter((key): key is string => Boolean(key)),
             order,
+            customerId,
+            eventId: eventId ? Number(eventId) : null,
         };
     };
 
@@ -198,7 +227,7 @@ export default function TrackablePages() {
             setCover(page.coverIndex);
             setMessage(page.shareMessage ?? '');
             setMode('preview');
-            invalidate(['trackable-pages']);
+            invalidate(['trackable-pages', 'customers']);
             toast.success(editingId ? 'Page updated' : 'Page created');
         },
         onError: (error) => toast.error(error),
@@ -230,6 +259,25 @@ export default function TrackablePages() {
             {mode === 'edit' && (
                 <Card title={editingId ? 'Edit page' : 'New page'}>
                     <div className="grid gap-4">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <CustomerPicker
+                                value={customerId}
+                                initial={customerId && clientName ? { id: customerId, name: clientName, email: null, phone: null } : null}
+                                onChange={(customer) => {
+                                    setCustomerId(customer?.id ?? null);
+                                    setEventId('');
+                                    setClientName(customer?.name ?? '');
+                                }}
+                            />
+                            <Select
+                                label="Event"
+                                value={eventId}
+                                placeholder={customerId ? 'Optional event' : 'Select a customer first'}
+                                disabled={!customerId}
+                                options={(events.data?.items ?? []).map((row) => ({ value: row.id, label: row.title }))}
+                                onChange={(event) => setEventId(event.target.value)}
+                            />
+                        </div>
                         <Field label="Page title">
                             <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Wedding collection" />
                         </Field>
@@ -305,7 +353,10 @@ export default function TrackablePages() {
                     </div>
                     <Card title="Share with a client">
                         <div className="grid gap-3">
-                            <p className="text-sm text-stone-600">{openStats(created)}</p>
+                            <div className="text-sm text-stone-600">
+                                <p>{openCount(created)}</p>
+                                <p className="flex items-center gap-2"><GreenDot />{lastOpenedLine(created)}</p>
+                            </div>
                             <Field label="Client name">
                                 <Input value={clientName} onChange={(event) => setClientName(event.target.value)} placeholder="Priya" />
                             </Field>
@@ -329,7 +380,9 @@ export default function TrackablePages() {
                                         {page.coverUrl && <img src={page.coverUrl} alt="" className="size-16 rounded-xl object-cover" />}
                                         <div className="min-w-0 flex-1">
                                             <p className="font-semibold">{page.title}</p>
-                                            <p className="text-sm text-stone-500">{page.images.length} photos · {openStats(page)}</p>
+                                            <p className="text-sm text-stone-500">{[page.customerName, page.eventTitle].filter(Boolean).join(' · ') || 'Not linked to a customer'}</p>
+                                            <p className="text-sm text-stone-500">{page.images.length} photos · {openCount(page)}</p>
+                                            <p className="flex items-center gap-2 text-sm text-stone-500"><GreenDot />{lastOpenedLine(page)}</p>
                                         </div>
                                         <Button size="sm" variant="secondary" onClick={() => { setCreated(page); setMessage(page.shareMessage ?? ''); setMode('preview'); }}>Share</Button>
                                         <Button size="sm" variant="secondary" onClick={() => startEdit(page)}>Edit</Button>

@@ -92,6 +92,7 @@ export const router = createBrowserRouter([
                     { path: 'printing', ...page(() => import('../pages/Admin/Printing')) },
                     { path: 'delivery', ...page(() => import('../pages/Admin/Delivery')) },
                     { path: 'reports', ...page(() => import('../pages/Admin/Reports')) },
+                    { path: 'guide', ...page(() => import('../pages/Admin/HowItWorks')) },
                     { path: 'settings', ...page(() => import('../pages/Admin/Settings')) },
                     { path: 'audit-logs', ...page(() => import('../pages/Audit/AuditLogs')) },
                     { path: 'user-access-control', ...page(() => import('../pages/Admin/UserAccessControl')) },

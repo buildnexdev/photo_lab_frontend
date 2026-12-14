@@ -7,6 +7,9 @@ workflows:
       node: 22
       xcode: latest
       cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: in.buildnexdev.studio
       vars:
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
@@ -18,20 +21,19 @@ workflows:
         script: npm run build
       - name: Copy into iOS app
         script: npx cap sync ios
-      - name: Install CocoaPods if the project uses a workspace
-        script: |
-          cd ios/App
-          if [ -f Podfile ]; then
-            pod install
-          fi
       - name: Set up signing
-        script: xcode-project use-profiles
+        script: |
+          set -e
+          xcode-project use-profiles
+          COUNT=$(find "$HOME/Library/MobileDevice/Provisioning Profiles" -name "*.mobileprovision" 2>/dev/null | wc -l | tr -d " ")
+          if [ "$COUNT" = "0" ]; then
+            echo "No iOS provisioning profile was found."
+            echo "In Codemagic: Teams → code signing identities (or App Store Connect integration)."
+            echo "You need a paid Apple Developer account, bundle id in.buildnexdev.studio, and a distribution certificate."
+            exit 1
+          fi
       - name: Build IPA
         script: |
-          if [ -f ios/App/App.xcworkspace ]; then
-            xcode-project build-ipa --workspace "ios/App/App.xcworkspace" --scheme "$XCODE_SCHEME"
-          else
-            xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
-          fi
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa

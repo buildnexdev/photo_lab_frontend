@@ -62,3 +62,18 @@ npm run mobile:build
 Then open Android Studio and/or Xcode again so both apps pick up the new screens.
 
 `mobile:ios` will fail on this Windows machine (`cap open ios` needs macOS). That is expected. Copy the repo to a Mac and run the iOS commands there.
+
+## Codemagic iOS (no Mac)
+
+The website build already works. The IPA fails until Apple signing is connected.
+
+1. Enrol in [Apple Developer Program](https://developer.apple.com/programs/) ($99 / year). A free Apple ID is not enough to send an IPA to a client.
+2. In Apple Developer → **Identifiers**, create an App ID: `in.buildnexdev.studio`.
+3. In [App Store Connect](https://appstoreconnect.apple.com) → **Users and Access** → **Integrations** → **App Store Connect API**, create a key with Admin or App Manager. Download the `.p8` file (once).
+4. In Codemagic → team **Integrations** → **App Store Connect**, upload:
+   - Issuer ID
+   - Key ID
+   - `.p8` file
+5. Push the latest `codemagic.yaml` and run **iOS (Buildnex Studio)** again.
+
+Codemagic will then fetch a provisioning profile and the **Build IPA** step can succeed. After that, enable **TestFlight** publishing and invite the client’s Apple ID.

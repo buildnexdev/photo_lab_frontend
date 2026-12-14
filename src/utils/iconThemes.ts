@@ -56,6 +56,8 @@ const KEY_TO_TONE: { match: string; tone: IconTone }[] = [
     { match: 'audit', tone: 'ink' },
     { match: 'notif', tone: 'amber' },
     { match: 'dashboard', tone: 'gold' },
+    { match: 'guide', tone: 'violet' },
+    { match: 'how it works', tone: 'violet' },
 ];
 
 export function toneForPath(pathname: string, label = ''): IconTone {
