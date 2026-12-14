@@ -3,12 +3,14 @@ import { Link } from 'react-router';
 import { CircleHelp } from 'lucide-react';
 import { SearchInput } from '../../components/ui/Data';
 import { ColorListShell } from '../../components/ui';
+import './HowItWorks.scss';
 
 interface PageDef {
     name: string;
     path?: string;
-    purpose: string;
+    definition: string;
     how: string;
+    when: string;
 }
 
 interface GuideSection {
@@ -22,255 +24,280 @@ const GUIDE: GuideSection[] = [
     {
         id: 'overview',
         title: 'Overview',
-        intro: 'This studio app runs one photography business from enquiry to delivery. Work moves through Master (who and what you sell), Operation (shoots and galleries), Finance (money), then Client Store (prints and dispatch).',
+        intro: 'This app is the studio office: people, jobs, shoots, money, and prints. Each menu group is a stage of that work. Open a page name below to go there.',
         pages: [
             {
                 name: 'Dashboard',
                 path: '/admin/dashboard',
-                purpose: 'Home screen for today: bookings, events, collections and work that needs attention.',
-                how: 'Open it after login. Cards summarise revenue, upcoming shoots and pending jobs. Click a card to jump to that page. Nothing is edited here — it only shows what is already happening in other modules.',
+                definition: 'The home screen. It shows today’s numbers and shortcuts. It does not create bookings, events, or payments.',
+                how: 'After login you land here. Cards show revenue, bookings, events, customers and open orders. Click a card to open that page. Use How it works at the top to read these definitions.',
+                when: 'Use it to see what needs attention. Do not use it to enter a new job — that is Bookings or Events.',
+            },
+            {
+                name: 'How it works',
+                path: '/admin/guide',
+                definition: 'This glossary. Every admin page has a definition, how it works, and when to use it.',
+                how: 'Search a page name, or jump a menu group. The page title is a heading. The gold label marks the definition. The grey text is the working steps. Click a page name to open it if you have access.',
+                when: 'Use it when you are not sure what a menu item is for — for example Bookings vs Events, or Create QR vs the event QR.',
             },
         ],
     },
     {
         id: 'master',
         title: 'Master',
-        intro: 'People and the catalog you sell. Set these up first so bookings, events and invoices have the right names and prices.',
+        intro: 'Master is the studio’s address book and price list. Set this up first. Bookings, events and invoices read names and prices from here.',
         pages: [
             {
                 name: 'Staff',
                 path: '/admin/staff',
-                purpose: 'Photographers, editors, office and delivery people who log in and do studio work.',
-                how: 'Add a person with a name (and optional login). Assign a role so they only see their area. Photographers get event assignments, editors get photo tasks, delivery staff get print jobs. Turn off access here if someone leaves.',
+                definition: 'Everyone who works in the studio and can sign in: photographers, editors, office, printing and delivery.',
+                how: 'Add a person, set a password if they should log in, pick a role, keep status Active. Roles decide which menus they see. User access control can hide extra pages. Payroll reads this same staff list.',
+                when: 'Use it when someone joins or leaves. Do not add clients here — clients belong on Customers.',
             },
             {
                 name: 'Customers',
                 path: '/admin/customers',
-                purpose: 'Every client the studio talks to — even before they book.',
-                how: 'Name is enough to save. Add phone or email later. Set pipeline status (Follow up, Quotation rejected, Completed), follow-up status (Pending, Scheduled, Done) and the next follow-up date. History shows bookings, events, orders, payments and client pages sent to them.',
+                definition: 'Every person the studio talks to as a client — even if they have not booked yet.',
+                how: 'Only name is required. Phone, email and address are optional. Set current status (Follow up, Quotation rejected, Completed), follow-up status (Pending, Scheduled, Done) and the next follow-up date. History lists bookings, events, orders, payments and client pages sent to them.',
+                when: 'Create a customer first, then a booking, event or client page. Do not use this page to upload photos.',
             },
             {
                 name: 'Services',
                 path: '/admin/services',
-                purpose: 'What you shoot or sell as a line item (wedding coverage, pre-wedding, extra hours).',
-                how: 'Create named services with price. Packages and bookings pick from this list so quotes stay consistent.',
+                definition: 'Single sellable lines the studio quotes: wedding coverage, extra hours, pre-wedding, and similar.',
+                how: 'Add a name and price. Packages and bookings pick from this list so quotes stay the same across the team.',
+                when: 'Use it to maintain the rate card. Do not record a paid job here — that is a booking or a payment.',
             },
             {
                 name: 'Packages',
                 path: '/admin/packages',
-                purpose: 'Bundles of services you quote often (for example a full wedding package).',
-                how: 'Build a package from services, set a package price, then attach it on a booking. Changing a package later does not rewrite old bookings.',
+                definition: 'A bundle of services sold as one offer, such as a full wedding package.',
+                how: 'Build a package from services, set the package price, then attach it on a booking. Changing a package later does not rewrite old bookings.',
+                when: 'Use it for standard quotes. One-off extras can still be added on the booking.',
             },
             {
                 name: 'Coupons',
                 path: '/admin/coupons',
-                purpose: 'Discount codes for bookings or store orders.',
-                how: 'Create a code, amount or percent off, and optional dates. Staff apply it at booking or checkout. Expired codes stop working automatically.',
+                definition: 'Discount codes for a booking or a store order.',
+                how: 'Create a code, amount or percent off, and optional start/end dates. Staff apply it at booking or checkout. Expired codes stop working on their own.',
+                when: 'Use it for offers. Do not type a discount only in notes if you need it on the invoice.',
             },
         ],
     },
     {
         id: 'operation',
         title: 'Operation',
-        intro: 'Day-to-day shoot work: book the job, run the event, share photos, send a client page, and track cameras.',
+        intro: 'Operation is the shoot pipeline: book the job, run the day, share photos, send a client page, and track kit.',
         pages: [
             {
                 name: 'Bookings',
                 path: '/admin/bookings',
-                purpose: 'Enquiries and confirmed jobs before or alongside the event record.',
-                how: 'Create a booking for a customer, pick event type, date, package and amounts. Advance and balance show here. Confirming a booking can create or link an event. Status moves from enquiry through confirmed to completed or cancelled.',
+                definition: 'The commercial job card. It is the enquiry, quote and confirmation — money and package — not the live shoot folder.',
+                how: 'Create a booking for a customer. Set event type, date, venue, package and amounts. Advance and balance show here. Status moves enquiry → confirmed → completed or cancelled. Confirming can create or link an Event.',
+                when: 'Use it when a client asks for a quote or pays an advance. Do not upload photos or print the guest QR here — that is Events.',
             },
             {
                 name: 'Events',
                 path: '/admin/events',
-                purpose: 'The actual shoot day and everything attached to it.',
-                how: 'Add an event for a customer (optional booking). The studio gallery and the main guest QR are created with the event. Open an event to assign staff, upload photos, see the QR, live camera upload and album proofs. You do not need Create QR just to get this event QR.',
+                definition: 'The actual shoot day: date, team, gallery, QR and photos for that job.',
+                how: 'Add an event for a customer (optional booking). The gallery and the main guest QR are created with the event. Open the event to assign staff, upload, see the QR, live camera and album proofs.',
+                when: 'Use it when the shoot is real and you need a gallery. You do not need Create QR for this default event QR.',
             },
             {
                 name: 'Galleries and QR',
                 path: '/admin/galleries',
-                purpose: 'Customer galleries: albums, live/publish status, watermark and guest access.',
-                how: 'Each event has a gallery. Publish when previews are ready. Guests open the link or scan the event QR. Phone may be required on the web link; a printed QR can skip that gate. Open a gallery to manage albums, expiry and downloads.',
+                definition: 'The client photo gallery for an event: albums, publish status, watermark and guest access.',
+                how: 'Each event has one gallery. Publish when previews are ready. Guests open the link or scan the event QR. Open a gallery to manage albums, expiry and downloads.',
+                when: 'Use it to control what guests see. Creating the first QR is already done on the event.',
             },
             {
                 name: 'Client pages',
                 path: '/admin/pages',
-                purpose: 'A one-page share (photos, video, map, file) you send on WhatsApp to one customer.',
-                how: 'Create a page, pick the customer and optional event, add a cover and extras, then Copy or WhatsApp the link. Opens are tracked (date and time). The same page appears on that customer’s history. Status of the deal (follow-up / rejected / completed) is kept on the customer, not on the page.',
+                definition: 'A one-page link you send on WhatsApp: photos, video, map or file for one customer. It is not the event gallery.',
+                how: 'Create a page, pick the customer and optional event, add a cover, then Copy or WhatsApp. Opens are tracked (date and time). The page also shows on that customer’s history. Follow-up / rejected / completed is stored on the customer, not on the page.',
+                when: 'Use it to share a quotation look, teaser or collection. Do not use it instead of the full event gallery.',
             },
             {
                 name: 'Create QR',
                 path: '/admin/qr/create',
-                purpose: 'Extra QR codes — not the default event QR.',
-                how: 'Use this only when you need a second code: album-only, one photo, a labelled spare print, an expiry date or a scan limit. The event already has a whole-gallery QR.',
+                definition: 'A tool for extra QR codes. It is not how the event’s main QR is made.',
+                how: 'Pick an existing gallery. You can make a whole-gallery spare, an album-only code, or a single-photo code, with optional label, expiry and scan limit.',
+                when: 'Use it for a second print, an album table QR, or an expiring guest code. Skip it if you only need the QR on the event page.',
             },
             {
                 name: 'Manage QR',
                 path: '/admin/qr',
-                purpose: 'All guest QR tokens in one list.',
-                how: 'Search by customer or event. See use count and state (active, revoked, expired). Show, download, revoke or regenerate a code if a print was lost or leaked.',
+                definition: 'The list of every guest QR token the studio has issued.',
+                how: 'Search by customer or event. See use count and state (active, revoked, expired). Show, download, revoke or regenerate a leaked or lost code.',
+                when: 'Use it to turn a code off or reprint it. Daily sharing still happens from the event.',
             },
             {
                 name: 'Live Camera Upload',
                 path: '/admin/upload',
-                purpose: 'Push photos from a camera or phone into a live event gallery during the shoot.',
-                how: 'Pick the event and upload. Photos land in that event’s gallery so guests can see them quickly when the gallery is live.',
+                definition: 'A live ingest: photos from a camera or phone go into the event gallery during the shoot.',
+                how: 'Pick the event and upload. Photos land in that gallery so guests can see them when the gallery is live.',
+                when: 'Use it on the shoot day. Batch editing still happens on Photos.',
             },
             {
                 name: 'Photos',
                 path: '/admin/photos',
-                purpose: 'Studio-wide photo list: culling, editing status and selection.',
-                how: 'Filter by event and status (uploaded, preview, selected, edited). Assign to editors, mark selected photos after the client chooses, and keep delivery moving.',
+                definition: 'The studio photo desk: every file’s status from upload through culling, edit and client selection.',
+                how: 'Filter by event and status (uploaded, preview, selected, edited). Assign editors, mark selected photos after the client chooses, and keep delivery moving.',
+                when: 'Use it for production. Guest viewing is the gallery, not this list.',
             },
             {
                 name: 'Asset management',
                 path: '/admin/assets',
-                purpose: 'Cameras, lenses and kit checked out to staff for a shoot.',
-                how: 'Add assets, then assign them on an event. Return them after the job so you know what is out and with whom.',
+                definition: 'Studio kit: cameras, lenses and lights, and who has them for a shoot.',
+                how: 'Add an asset, assign it on an event, return it after the job.',
+                when: 'Use it so kit is not lost. This is not the product catalogue for sale — that is Client Store.',
             },
         ],
     },
     {
         id: 'finance',
         title: 'Finance',
-        intro: 'Money in and out, staff pay, and daily/monthly close.',
+        intro: 'Finance is money in, money out, staff pay, and closing the day or month.',
         pages: [
             {
                 name: 'Day-to-day expenses',
                 path: '/admin/expenses',
-                purpose: 'Studio costs that are not payroll (travel, prints bought outside, petty cash).',
-                how: 'Log an amount, category and date. Totals feed reports and month close. This is not a customer invoice.',
+                definition: 'The studio cash book for income and expense that is not a customer booking invoice — materials, rent, tea, small advances.',
+                how: 'Choose Expense or Income, amount, date, category, payment mode and a note. Optional bill / invoice / UPI number. The same day’s entries also list on End of day under Studio cashbook.',
+                when: 'Use it for studio spend and miscellaneous cash. Customer package collections belong on Payments, against a booking or order.',
             },
             {
                 name: 'Payments management',
                 path: '/admin/payments',
-                purpose: 'Every collection: booking advance, balance, photo sales and refunds.',
-                how: 'Record or review payments against a customer, booking or order. Status is success, pending or refunded. Use this to see who still owes money.',
+                definition: 'Every collection from a client: booking advance, balance, photo sales and refunds. It is not the studio cashbook.',
+                how: 'Record or review a payment against a customer, booking or order. Status is success, pending or refunded. GST invoices sit on the invoices tab. Day-to-day expense entries never appear here.',
+                when: 'Use it when a customer pays. Tea, rent, lab bills and petty cash stay on Day-to-day expenses.',
             },
             {
                 name: 'Payroll',
                 path: '/admin/payroll',
-                purpose: 'Pay photographers, editors and other staff.',
-                how: 'Create payroll entries per person and period. This is internal cost, separate from customer payments.',
+                definition: 'Pay for staff: salary, day rate, commission or event share.',
+                how: 'Pick the month, choose an active staff member, amount and type, then create. You can also generate drafts from event shares. Mark paid when money has gone out.',
+                when: 'Use it after staff exist on Staff. New staff must be Active to appear in the payroll list.',
             },
             {
                 name: 'End of day',
                 path: '/admin/closing/day',
-                purpose: 'Snapshot of today’s collections and cash position.',
-                how: 'Open at close of business. Review payments taken today and lock or note the day so the next shift starts clean.',
+                definition: 'A close-of-business snapshot of collections for that date.',
+                how: 'Open at the end of the day. Review payments taken and note or lock the day.',
+                when: 'Use it so the next shift starts from a known cash position.',
             },
             {
                 name: 'End of month',
                 path: '/admin/closing/month',
-                purpose: 'Month totals for revenue, expenses and outstanding balances.',
-                how: 'Pick the month, review figures against bookings and store sales, then close the period for reporting.',
+                definition: 'The month’s totals: revenue, expenses and outstanding balances.',
+                how: 'Pick the month, review against bookings and store sales, then close the period.',
+                when: 'Use it for accounts, not for entering a new payment.',
             },
         ],
     },
     {
         id: 'client-store',
         title: 'Client Store',
-        intro: 'Print shop after the shoot: what you sell, orders, printing and courier.',
+        intro: 'Client Store is the print shop after the shoot: what you sell, the order, printing, then delivery.',
         pages: [
             {
                 name: 'Product Types',
                 path: '/admin/product-types',
-                purpose: 'Categories of physical products (prints, frames, albums, canvas).',
-                how: 'Define types first. Products and frames belong to a type so the store and orders stay organised.',
+                definition: 'Groups of physical products: prints, frames, albums, canvas.',
+                how: 'Create types first. Products & Frames sit under a type so the catalogue stays tidy.',
+                when: 'Set this up before adding products. Do not take an order here.',
             },
             {
                 name: 'Products & Frames',
                 path: '/admin/products',
-                purpose: 'Sellable items with size, finish and price.',
-                how: 'Add products under a type, set price and options. Customers order these from a gallery or staff create a studio order.',
+                definition: 'The sellable items: size, finish, price and frame options.',
+                how: 'Add a product under a type. Customers order from a gallery, or staff create a studio order.',
+                when: 'Use it to maintain the shop. Open orders are on Orders.',
             },
             {
                 name: 'Orders',
                 path: '/admin/orders',
-                purpose: 'Photo print, frame, album and digital-download orders.',
-                how: 'Orders appear when a customer buys or staff create one. Track status from created to paid, processing, delivered or cancelled. Open an order to see items and payment.',
-            },
-            {
-                name: 'Delivery',
-                path: '/admin/delivery',
-                purpose: 'Dispatch of finished prints and albums.',
-                how: 'Jobs show after printing (or when pickup/courier is needed). Mark packed, out for delivery or delivered. Assign a delivery person if you use that role.',
+                definition: 'A customer’s print, frame, album or digital-download purchase.',
+                how: 'Orders appear when a customer buys or staff create one. Status moves created → paid → processing → delivered or cancelled.',
+                when: 'Use it to track the sale. Production is Printing; dispatch is Delivery.',
             },
             {
                 name: 'Printing',
                 path: '/admin/printing',
-                purpose: 'Print queue for lab or in-house production.',
-                how: 'Paid print orders land here. Assign, mark in progress, then done so Delivery can take over. Digital-only orders skip this page.',
+                definition: 'The print queue for paid physical orders (lab or in-house).',
+                how: 'Paid print jobs land here. Assign, mark in progress, then done so Delivery can take over.',
+                when: 'Digital-only orders skip this page.',
+            },
+            {
+                name: 'Delivery',
+                path: '/admin/delivery',
+                definition: 'Dispatch of finished prints and albums — pickup or courier.',
+                how: 'Jobs show when they are ready to leave. Mark packed, out for delivery, or delivered. Assign a delivery person if you use that role.',
+                when: 'Use it after printing is done, not to create the original order.',
             },
         ],
     },
     {
         id: 'report',
         title: 'Report',
-        intro: 'Read-only numbers. Use filters for a date range; export when you need a spreadsheet.',
+        intro: 'Reports are read-only. They never change a booking or a payment.',
         pages: [
             {
                 name: 'All reports',
                 path: '/admin/reports',
-                purpose: 'Revenue, bookings, payments, events, photo sales, downloads, customers and staff.',
-                how: 'Pick a report type and date range. Charts and tables use live data. Nothing you click here changes a booking or payment.',
+                definition: 'Charts and tables for revenue, bookings, payments, events, photo sales, downloads, customers and staff.',
+                how: 'Pick a report type and date range. Export if you need a spreadsheet.',
+                when: 'Use it to review performance. To record money, go to Payments or Expenses.',
             },
         ],
     },
     {
         id: 'settings',
         title: 'Settings',
-        intro: 'Studio identity, public website, and who can open which page.',
+        intro: 'Settings is studio identity, the public website, and who may open which page.',
         pages: [
             {
                 name: 'Website content',
                 path: '/admin/website',
-                purpose: 'Public marketing site: about, portfolio, testimonials.',
-                how: 'Edit copy and images the public site shows. This is not the customer gallery. Save, then check the live site.',
+                definition: 'The public marketing site: about, portfolio, testimonials. It is not the client gallery.',
+                how: 'Edit copy and images, save, then check the live site.',
+                when: 'Use it for the brochure site. Client photos stay in Galleries.',
             },
             {
                 name: 'Settings',
                 path: '/admin/settings',
-                purpose: 'Studio name, contact, GST, default photo prices, watermark, notifications and AI switches.',
-                how: 'Studio tab is your letterhead. Pricing is default print/download rates. Gallery tab sets watermark and preview size. Notifications toggle email/WhatsApp. AI turns face search or culling on or off.',
+                definition: 'Studio letterhead and defaults: name, GST, print prices, watermark, notifications and AI switches.',
+                how: 'Studio tab is contact details. Pricing is default rates. Gallery tab is watermark and preview size. Notifications toggle email/WhatsApp. AI turns face search or culling on or off.',
+                when: 'Change this rarely. Day-to-day jobs stay in Operation.',
             },
             {
                 name: 'Audit logs',
                 path: '/admin/audit-logs',
-                purpose: 'Who changed what (customers, payments, access).',
-                how: 'Search by user or action. Use it when a payment or permission is in dispute. Logs are not editable.',
+                definition: 'A history of who changed what — customers, payments, access. Not editable.',
+                how: 'Search by user or action when something is in dispute.',
+                when: 'Use it for checks, not for doing the original work.',
             },
             {
                 name: 'User access control',
                 path: '/admin/user-access-control',
-                purpose: 'Per-user page rights on top of their role.',
-                how: 'Pick a user and allow view/add/edit/delete on each module. Hide a page they should not see. Super admin always keeps full access.',
+                definition: 'Role permissions: which menus and actions each role may use.',
+                how: 'Pick a role on the left. Tick permissions on the right. Save. Super Admin always has everything. Custom roles can be added.',
+                when: 'Use it when a role should see fewer pages. Individual people are created on Staff.',
             },
         ],
     },
     {
         id: 'support',
         title: 'Support',
-        intro: 'Internal tickets between staff and, when used, customer photo requests.',
+        intro: 'Tickets are written issues that need a reply, not a new booking.',
         pages: [
             {
                 name: 'Tickets',
                 path: '/admin/tickets',
-                purpose: 'Questions and issues that need a reply, not a new booking.',
-                how: 'Open a ticket, assign, reply, close. Customer photo-request tickets can appear from the gallery. Keep conversation here instead of chat apps when you need a record.',
-            },
-        ],
-    },
-    {
-        id: 'help',
-        title: 'Help',
-        intro: 'This page.',
-        pages: [
-            {
-                name: 'How it works',
-                path: '/admin/guide',
-                purpose: 'Definitions of every admin page and the usual path through the studio.',
-                how: 'Search a page name, or jump a section. Open a page from the title link when you have access. Typical flow: Customer → Booking → Event (gallery + QR) → Photos → Client page if you are still quoting → Payments → Store order → Printing → Delivery.',
+                definition: 'A message thread for staff issues or a customer photo request.',
+                how: 'Open a ticket, assign, reply, close. Gallery photo-request tickets can appear here too.',
+                when: 'Use it when you need a record. Casual WhatsApp is not stored as a ticket unless you copy it in.',
             },
         ],
     },
@@ -283,7 +310,7 @@ export default function HowItWorks() {
         if (!term) return GUIDE;
         return GUIDE.map((section) => ({
             ...section,
-            pages: section.pages.filter((page) => [section.title, section.intro, page.name, page.purpose, page.how].join(' ').toLowerCase().includes(term)),
+            pages: section.pages.filter((page) => [section.title, section.intro, page.name, page.definition, page.how, page.when].join(' ').toLowerCase().includes(term)),
         })).filter((section) => section.pages.length > 0 || section.title.toLowerCase().includes(term) || section.intro.toLowerCase().includes(term));
     }, [term]);
 
@@ -293,45 +320,38 @@ export default function HowItWorks() {
                 icon={CircleHelp}
                 tone="violet"
                 title="How it works"
-                subtitle="What every page is for, and how the studio uses it"
-                actions={<SearchInput value={q} onChange={setQ} placeholder="Search a page" className="min-w-[12rem] flex-1 sm:max-w-xs" inputClassName="rounded-full" />}
+                subtitle="Definition of every page, then how to use it"
+                actions={<SearchInput value={q} onChange={setQ} placeholder="Search a page name" className="min-w-[12rem] flex-1 sm:max-w-xs" inputClassName="rounded-full" />}
             >
-                <div className="space-y-6 p-4">
-                    <p className="text-sm text-stone-600">
-                        Typical path: add a <strong>customer</strong>, make a <strong>booking</strong>, run the <strong>event</strong> (gallery and QR are created there), share photos, collect <strong>payments</strong>, then fulfil prints in <strong>Client Store</strong>.
+                <div className="space-y-8 p-4 sm:p-5">
+                    <p className="guide-lead">
+                        Studio path: <strong>Customer</strong> → <strong>Booking</strong> (quote and money) → <strong>Event</strong> (gallery and QR) → <strong>Photos</strong> → <strong>Payments</strong> → <strong>Client Store</strong> (order, print, delivery). A <strong>Client page</strong> is only a WhatsApp share, not the gallery.
                     </p>
-                    <div className="flex flex-wrap gap-2">
+                    <nav className="guide-jump" aria-label="Jump to menu group">
                         {GUIDE.map((section) => (
-                            <a key={section.id} href={`#${section.id}`} className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-200">
+                            <a key={section.id} href={`#${section.id}`}>
                                 {section.title}
                             </a>
                         ))}
-                    </div>
-                    {sections.length === 0 ? <p className="py-10 text-center text-sm text-stone-500">No pages match that search.</p> : null}
+                    </nav>
+                    {sections.length === 0 ? <p className="guide-body py-10 text-center">No pages match that search.</p> : null}
                     {sections.map((section) => (
-                        <section key={section.id} id={section.id} className="scroll-mt-24">
-                            <h2 className="font-display text-lg font-semibold text-stone-900">{section.title}</h2>
-                            <p className="mt-1 text-sm text-stone-600">{section.intro}</p>
-                            <ul className="mt-3 space-y-3">
+                        <section key={section.id} id={section.id} className="guide-section">
+                            <p className="guide-section__kicker">Menu group</p>
+                            <h2 className="guide-section__title">{section.title}</h2>
+                            <p className="guide-section__intro">{section.intro}</p>
+                            <ul className="mt-4 space-y-3">
                                 {section.pages.map((page) => (
-                                    <li key={page.name} className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[var(--soft-shadow)]">
-                                        <p className="font-semibold text-stone-900">
-                                            {page.path ? (
-                                                <Link to={page.path} className="hover:text-brand-700">
-                                                    {page.name}
-                                                </Link>
-                                            ) : (
-                                                page.name
-                                            )}
-                                        </p>
-                                        <p className="mt-1 text-sm text-stone-800">
-                                            <span className="font-medium text-stone-500">What it is. </span>
-                                            {page.purpose}
-                                        </p>
-                                        <p className="mt-1 text-sm text-stone-800">
-                                            <span className="font-medium text-stone-500">How it works. </span>
-                                            {page.how}
-                                        </p>
+                                    <li key={page.name} className="guide-card">
+                                        <h3 className="guide-card__name">
+                                            {page.path ? <Link to={page.path}>{page.name}</Link> : page.name}
+                                        </h3>
+                                        <p className="guide-label">Definition</p>
+                                        <p className="guide-definition">{page.definition}</p>
+                                        <p className="guide-label">How it works</p>
+                                        <p className="guide-body">{page.how}</p>
+                                        <p className="guide-label">When to use</p>
+                                        <p className="guide-body">{page.when}</p>
                                     </li>
                                 ))}
                             </ul>

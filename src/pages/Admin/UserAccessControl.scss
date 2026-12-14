@@ -1,18 +1,54 @@
+.uac-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: calc(100lvh - 5.25rem);
+}
+
+.uac-page .uac-shell.nq-list-shell {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+}
+
 .uac-layout {
     display: grid;
-    gap: 1rem;
-    padding: 1rem;
+    flex: 1;
+    min-height: 0;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    overflow: hidden;
 
     @media (min-width: 900px) {
-        grid-template-columns: 16rem minmax(0, 1fr);
-        align-items: start;
+        grid-template-columns: 16.5rem minmax(0, 1fr);
+        align-items: stretch;
     }
 }
 
 .uac-roles {
     display: flex;
+    min-height: 0;
     flex-direction: column;
     gap: 0.4rem;
+    overflow: hidden;
+
+    @media (max-width: 899px) {
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 0.15rem;
+
+        .uac-role {
+            flex: 0 0 14rem;
+        }
+    }
+}
+
+.uac-panel {
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .uac-role {

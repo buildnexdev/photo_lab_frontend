@@ -35,8 +35,21 @@ function Stat({ label, value, icon, tone }: { label: string; value: ReactNode; i
 
 type DayPreview = {
     closeDate: string;
-    system: { cash: number; upi: number; card: number; bank: number; other: number; refunds: number; paymentCount: number; netCollected: number };
+    system: {
+        cash: number;
+        upi: number;
+        card: number;
+        bank: number;
+        other: number;
+        refunds: number;
+        paymentCount: number;
+        netCollected: number;
+        cashbookIncome?: number;
+        cashbookExpense?: number;
+        cashbookNet?: number;
+    };
     payments: { id: number; payment_no: string; purpose: string; amount: number; method: string | null; status: string }[];
+    cashbook?: { id: number; transaction_no: string; type: string; category: string; amount: number; payment_method: string | null; description: string }[];
     events: { id: number; event_code: string; title: string; status: string; team_size: number; booking_total: number; booking_paid: number }[];
     closing: { status: string; counted_cash: number; variance: number; notes: string | null } | null;
 };
@@ -157,8 +170,29 @@ export default function AdminEndOfDay() {
                                     </ul>
                                 </div>
                             </div>
+                            {(d.system.cashbookIncome || d.system.cashbookExpense) ? (
+                                <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                                    Studio cashbook today: income {money(d.system.cashbookIncome ?? 0)} · expense {money(d.system.cashbookExpense ?? 0)} (from{' '}
+                                    <Link to="/admin/expenses" className="font-semibold underline">
+                                        Day-to-day expenses
+                                    </Link>
+                                    ). Client collections below are only booking/order payments.
+                                </p>
+                            ) : (
+                                <p className="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-950">
+                                    End of day totals client collections from{' '}
+                                    <Link to="/admin/payments" className="font-semibold underline">
+                                        Payments
+                                    </Link>
+                                    . Tea, rent and petty cash stay on{' '}
+                                    <Link to="/admin/expenses" className="font-semibold underline">
+                                        Day-to-day expenses
+                                    </Link>
+                                    .
+                                </p>
+                            )}
                             <div className="rounded-2xl border border-stone-200 overflow-hidden">
-                                <div className="border-b border-stone-100 px-4 py-3 font-semibold">Payments today</div>
+                                <div className="border-b border-stone-100 px-4 py-3 font-semibold">Client payments today</div>
                                 <DataTable
                                     rows={d.payments}
                                     rowKey={(r) => r.id}
@@ -172,6 +206,21 @@ export default function AdminEndOfDay() {
                                     ]}
                                 />
                             </div>
+                            {d.cashbook && d.cashbook.length > 0 && (
+                                <div className="rounded-2xl border border-stone-200 overflow-hidden">
+                                    <div className="border-b border-stone-100 px-4 py-3 font-semibold">Studio cashbook today</div>
+                                    <DataTable
+                                        rows={d.cashbook}
+                                        rowKey={(r) => r.id}
+                                        columns={[
+                                            { key: 'no', header: 'Entry', cell: (r) => <span className="font-medium">{r.transaction_no}</span> },
+                                            { key: 'type', header: 'Type', cell: (r) => titleCase(r.type) },
+                                            { key: 'cat', header: 'Category', cell: (r) => r.category },
+                                            { key: 'amount', header: 'Amount', cell: (r) => money(r.amount) },
+                                        ]}
+                                    />
+                                </div>
+                            )}
                             <div className="rounded-2xl border border-stone-200 overflow-hidden">
                                 <div className="border-b border-stone-100 px-4 py-3 font-semibold">Events on this date</div>
                                 <DataTable

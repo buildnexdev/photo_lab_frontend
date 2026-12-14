@@ -150,6 +150,7 @@ export default function UserAccessControl() {
             />
 
             <ColorListShell
+                className="uac-shell"
                 icon={KeyRound}
                 tone="ink"
                 title="Roles & Permissions"

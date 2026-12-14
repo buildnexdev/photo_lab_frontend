@@ -74,8 +74,15 @@ export default function AdminPayments() {
     });
     return (
         <div className="space-y-4">
-            <ColorListShell icon={Wallet} tone="emerald" title="Payments management" subtitle="Collections, refunds, GST invoices and payment ledger">
+            <ColorListShell icon={Wallet} tone="emerald" title="Payments management" subtitle="Money collected from a customer against a booking or store order — not the studio cashbook">
                 <div className="px-3 pt-3 sm:px-4">
+                    <p className="mb-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-950">
+                        This page is only client collections: advance, balance, photo sale, print or album. Tea, rent, lab bills and miscellaneous cash belong on{' '}
+                        <Link to="/admin/expenses" className="font-semibold underline">
+                            Day-to-day expenses
+                        </Link>
+                        . Those entries will not appear here.
+                    </p>
                     <Tabs
                         value={tab}
                         onChange={(t) => set({ tab: t === 'payments' ? null : t, status: null, purpose: null, from: null, to: null, search: null })}

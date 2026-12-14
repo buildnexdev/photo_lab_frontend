@@ -3,7 +3,7 @@
 // Last Edited : 06-10-2026
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { BarChart3, CalendarCheck, CalendarClock, Clock, Download, Eye, IndianRupee, Inbox, PieChart as PieIcon, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpen, CalendarCheck, CalendarClock, Clock, Download, Eye, IndianRupee, Inbox, PieChart as PieIcon, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { ChartCard, DonutChart, HBarChart, TrendChart, VIVID_COLORS } from '../../components/ui/Charts';
@@ -110,7 +110,22 @@ export default function AdminDashboard() {
 
     if (!can('dashboard.view', 'reports.view')) {
         return (
-            <div>
+            <div className="space-y-4">
+                <Link
+                    to="/admin/guide"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-violet-900 shadow-sm transition-colors hover:bg-violet-100"
+                >
+                    <span className="flex min-w-0 items-center gap-3">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white">
+                            <BookOpen className="size-5" />
+                        </span>
+                        <span>
+                            <span className="block font-semibold">How it works</span>
+                            <span className="block text-sm text-violet-800/80">What every page is for, and how to use the studio</span>
+                        </span>
+                    </span>
+                    <ArrowRight className="size-5 shrink-0" />
+                </Link>
                 <PageHeader title="Welcome" subtitle="Use the menu to get to your work." />
                 <EmptyState title="Your role does not include the business dashboard" />
             </div>
@@ -120,6 +135,24 @@ export default function AdminDashboard() {
     const d = q.data;
     return (
         <div className="dashboard-page space-y-4">
+            <Link
+                to="/admin/guide"
+                className="relative z-[1] flex items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-white px-4 py-3 shadow-[var(--soft-shadow)] transition-shadow hover:shadow-[var(--soft-shadow-lg)]"
+            >
+                <span className="flex min-w-0 items-center gap-3">
+                    <span className="nq-icon-tile nq-icon-tile--violet" aria-hidden>
+                        <BookOpen className="size-5" />
+                    </span>
+                    <span>
+                        <span className="block font-semibold text-stone-900">How it works</span>
+                        <span className="block text-sm text-stone-500">Open the page guide — what each screen is for and how the studio runs</span>
+                    </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-violet-700">
+                    Open
+                    <ArrowRight className="size-4" />
+                </span>
+            </Link>
             <section className="dashboard-hero relative overflow-hidden rounded-2xl p-4 text-white sm:p-5">
                 <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div>

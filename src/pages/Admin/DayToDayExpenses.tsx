@@ -35,6 +35,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { Button, Card, ColorListShell } from '../../components/ui';
 import { Input, Textarea } from '../../components/ui/Form';
 import { Modal } from '../../components/ui/Overlay';
@@ -352,7 +353,7 @@ export default function DayToDayExpenses() {
             icon={Receipt}
             tone="emerald"
             title="Day-to-day Expenses & Cash Flow"
-            subtitle="Track daily studio spending, material purchases, client advances, and net studio cash in hand"
+            subtitle="Studio cashbook: rent, materials, tea, petty cash. Client booking money is recorded on Payments, not here."
             actions={
                 <div className="flex flex-wrap items-center gap-2">
                     <Button variant="secondary" size="sm" onClick={handleExportCsv}>
@@ -380,6 +381,13 @@ export default function DayToDayExpenses() {
             }
         >
             <div className="day-expenses p-4 space-y-5">
+            <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-950">
+                Use this page for studio spend and miscellaneous cash (rent, lab, tea, petty income). A customer paying an advance or balance is recorded on{' '}
+                <Link to="/admin/payments" className="font-semibold underline">
+                    Payments
+                </Link>
+                , against their booking or order — it will not copy here automatically.
+            </p>
 
             {/* Quick Time Range Selector */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-xs">
