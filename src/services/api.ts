@@ -5,6 +5,7 @@ import { encryptPayload, decryptPayload } from '../utils/crypto';
 
 const DEFAULT_PROD_API = '';
 const LIVE_API = 'https://studio-api.buildnexdev.in';
+const LIVE_SITE = 'https://studio.buildnexdev.in';
 
 const rawApiUrl = (import.meta.env.VITE_API_URL ?? '').trim();
 const normalizedApiUrl = rawApiUrl.replace(
@@ -17,6 +18,29 @@ const nativeApp = typeof window !== 'undefined' && Capacitor.isNativePlatform();
 export const API_BASE = (
     normalizedApiUrl || (nativeApp ? LIVE_API : '')
 ).replace(/\/$/, '');
+
+/** Customer-facing site for WhatsApp / copy links — never the API host. */
+export function publicShareOrigin(): string {
+    const fromEnv = (import.meta.env.VITE_PUBLIC_SITE_URL ?? '').trim().replace(/\/$/, '');
+    if (fromEnv) return fromEnv;
+    if (typeof window !== 'undefined' && !nativeApp && /^https?:$/.test(window.location.protocol)) {
+        const host = window.location.hostname;
+        if (host && host !== 'localhost' && host !== '127.0.0.1') return window.location.origin.replace(/\/$/, '');
+    }
+    if (API_BASE.includes('studio-api.buildnexdev.in')) return LIVE_SITE;
+    if (API_BASE) return API_BASE.replace('://studio-api.', '://studio.').replace(/\/$/, '');
+    return LIVE_SITE;
+}
+
+export function clientPageSlug(name: string) {
+    return name
+        .trim()
+        .toLowerCase()
+        .replace(/&/g, 'and')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60);
+}
 
 const REFRESH_TIMEOUT_MS = 12_000;
 

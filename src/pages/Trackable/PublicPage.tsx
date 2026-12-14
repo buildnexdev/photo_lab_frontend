@@ -7,10 +7,14 @@ import type { ComponentProps } from 'react';
 
 type PageData = ComponentProps<typeof PagePreview>['page'];
 
+function nameFromSlug(slug: string) {
+    return slug.replace(/-/g, ' ').replace(/\band\b/gi, '&').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 export default function PublicTrackablePage() {
-    const { token = '', studio } = useParams();
+    const { token = '', studio, slug = '' } = useParams();
     const [params] = useSearchParams();
-    const client = params.get('client') ?? '';
+    const client = params.get('client') ?? (slug ? nameFromSlug(slug) : '');
     const page = useQuery({
         queryKey: ['public-page', token, studio, client],
         queryFn: () => api.get<PageData>(`/api/public/pages/${token}`, { ...(client ? { client } : {}), ...(studio ? { studio } : {}) }),
@@ -23,7 +27,7 @@ export default function PublicTrackablePage() {
         <main className="min-h-dvh bg-stone-100 px-4 py-8">
             <div className="mx-auto max-w-3xl">
                 <QueryState query={page}>
-                    {(data) => <PagePreview page={data} clientName={client} />}
+                    {(data) => <PagePreview page={data} clientName={client || data.customerName || ''} />}
                 </QueryState>
             </div>
         </main>

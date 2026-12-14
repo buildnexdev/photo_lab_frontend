@@ -8,7 +8,7 @@ import { Field, Input, Select, Textarea } from '../../components/ui/Form';
 import { EmptyState, QueryState } from '../../components/ui/Data';
 import { useToast } from '../../components/ui/Toast';
 import { useInvalidate } from '../../hooks';
-import { API_BASE, api, getStudioSlug, type Paged } from '../../services/api';
+import { api, clientPageSlug, getStudioSlug, publicShareOrigin, type Paged } from '../../services/api';
 
 interface PageImage {
     key?: string;
@@ -60,9 +60,12 @@ const iconOf = (id: string | null | undefined) => ICONS.find((icon) => icon.id =
 
 const shareLink = (token: string, client: string) => {
     const studio = getStudioSlug();
-    const url = new URL(studio ? `/p/${encodeURIComponent(studio)}/${token}` : `/p/${token}`, API_BASE || window.location.origin);
-    if (client.trim()) url.searchParams.set('client', client.trim());
-    return url.toString();
+    const who = clientPageSlug(client);
+    const origin = publicShareOrigin();
+    if (studio && who) return `${origin}/p/${encodeURIComponent(studio)}/${who}/${token}`;
+    if (studio) return `${origin}/p/${encodeURIComponent(studio)}/${token}`;
+    if (who) return `${origin}/p/${who}/${token}`;
+    return `${origin}/p/${token}`;
 };
 
 const openCount = (page: TrackablePage) => {
@@ -384,7 +387,7 @@ export default function TrackablePages() {
                                             <p className="text-sm text-stone-500">{page.images.length} photos · {openCount(page)}</p>
                                             <p className="flex items-center gap-2 text-sm text-stone-500"><GreenDot />{lastOpenedLine(page)}</p>
                                         </div>
-                                        <Button size="sm" variant="secondary" onClick={() => { setCreated(page); setMessage(page.shareMessage ?? ''); setMode('preview'); }}>Share</Button>
+                                        <Button size="sm" variant="secondary" onClick={() => { setCreated(page); setMessage(page.shareMessage ?? ''); setClientName(page.customerName ?? ''); setMode('preview'); }}>Share</Button>
                                         <Button size="sm" variant="secondary" onClick={() => startEdit(page)}>Edit</Button>
                                         <button type="button" aria-label="Delete page" onClick={() => remove.mutate(page.id)}><Trash2 className="size-4 text-stone-400" /></button>
                                     </div>
