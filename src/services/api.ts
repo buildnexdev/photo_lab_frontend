@@ -285,7 +285,8 @@ export async function apiSend<T>(path: string, opts: RequestOptions = {}): Promi
     const activeStudio = typeof window !== 'undefined'
         ? (new URLSearchParams(window.location.search).get('studio') || studioSlug || sessionStorage.getItem(STUDIO_SLUG_KEY) || localStorage.getItem(STUDIO_SLUG_KEY))
         : null;
-    if (activeStudio && !headers['X-Studio-Slug']) {
+    const skipStudioHeader = /\/api\/auth\/login$/i.test(path);
+    if (activeStudio && !headers['X-Studio-Slug'] && !skipStudioHeader) {
         headers['X-Studio-Slug'] = activeStudio;
     }
 

@@ -49,6 +49,7 @@ function logoutRequest() {
 
 function* loginWorker(action: { type: typeof AUTH_LOGIN; payload: AuthLoginPayload }) {
     try {
+        yield call(setAccessToken, null, null);
         const session: SessionPayload = yield call(loginRequest, {
             identifier: action.payload.identifier,
             password: action.payload.password,
