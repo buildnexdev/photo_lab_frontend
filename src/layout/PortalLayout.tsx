@@ -232,7 +232,7 @@ export function PortalLayout({ area, sections, profileLink, notificationsLink }:
 
     const companyName = isSuperAdmin
         ? 'Platform Administration'
-        : (user?.companyName?.trim() || site.data?.studio?.name?.trim() || 'Your Studio');
+        : (user?.companyName?.trim() || site.data?.studio?.name?.trim() || '');
     const companyLogoUrl = isSuperAdmin ? null : (user?.companyLogoUrl || null);
 
     const brandHeader = (

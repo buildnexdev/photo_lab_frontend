@@ -129,6 +129,7 @@ function HeroBannerSettings() {
     const [heroSubtitle, setHeroSubtitle] = useState('Stories told in light, delivered as they unfold across your celebrations.');
     const [slides, setSlides] = useState<HeroSlideSetting[]>([]);
     const [isSaving, setIsSaving] = useState(false);
+    const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
 
     useEffect(() => {
         if (q.data?.website) {
@@ -139,30 +140,7 @@ function HeroBannerSettings() {
             setBannerText(w.bannerText || '');
             setHeroSubtitle(w.heroSubtitle || '');
             setSlides(
-                w.slides?.length
-                    ? w.slides.map((s) => ({ ...s, imageUrl: s.imageUrl || s.image || '', image: s.image || s.imageUrl || '' }))
-                    : [
-                          {
-                              id: '1',
-                              title: 'Timeless Wedding & Milestone Imagery',
-                              subtitle: 'Authentic emotion, master framing, and effortless digital delivery for your big day.',
-                              imageUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=2000&q=85',
-                              tag: 'Wedding & Grand Celebrations',
-                              lens: '85mm f/1.4 GM',
-                              shutter: '1/800s',
-                              iso: '100',
-                          },
-                          {
-                              id: '2',
-                              title: 'Birthdays & Intimate Ceremonies',
-                              subtitle: 'Preserving laughter, candlelit milestones, and candid family bonds with editorial warmth.',
-                              imageUrl: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=2000&q=85',
-                              tag: 'Birthdays & Housewarming',
-                              lens: '35mm f/1.4 Art',
-                              shutter: '1/500s',
-                              iso: '200',
-                          },
-                      ],
+                (w.slides ?? []).map((s) => ({ ...s, imageUrl: s.imageUrl || s.image || '', image: s.image || s.imageUrl || '' })),
             );
         }
     }, [q.data]);
@@ -205,15 +183,38 @@ function HeroBannerSettings() {
             ...slides,
             {
                 id: String(Date.now()),
-                title: 'New Milestone Celebration',
-                subtitle: 'Editorial storytelling and candid documentary photography.',
-                imageUrl: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=2000&q=85',
-                tag: 'Milestone & Events',
-                lens: '50mm f/1.2 GM',
-                shutter: '1/640s',
-                iso: '160',
+                title: '',
+                subtitle: '',
+                imageUrl: '',
+                image: '',
+                tag: '',
+                lens: '',
+                shutter: '',
+                iso: '',
             },
         ]);
+    };
+
+    const uploadSlideImage = async (index: number, file: File | undefined) => {
+        if (!file) return;
+        setUploadingIdx(index);
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await api.send<{ url: string }>('POST', '/api/settings/website-media', fd);
+            const url = res.data.url;
+            setSlides((prev) => {
+                const next = [...prev];
+                if (!next[index]) return prev;
+                next[index] = { ...next[index], imageUrl: url, image: url };
+                return next;
+            });
+            toast.success('Slide image uploaded. Save to publish it on the website.');
+        } catch (err) {
+            toast.error(err);
+        } finally {
+            setUploadingIdx(null);
+        }
     };
 
     const removeSlide = (index: number) => {
@@ -293,6 +294,17 @@ function HeroBannerSettings() {
 
                             <div className="space-y-4">
                                 <p className="text-sm font-semibold text-stone-900">Background Slides ({slides.length})</p>
+                                {slides.length === 0 ? (
+                                    <EmptyState
+                                        title="No hero photos yet"
+                                        description="Add a slide and upload a photo. It appears on the public website after you save."
+                                        action={
+                                            <Button type="button" onClick={addSlide}>
+                                                Add Hero Slide
+                                            </Button>
+                                        }
+                                    />
+                                ) : null}
                                 {slides.map((slide, idx) => (
                                     <div key={slide.id || idx} className="rounded-xl border border-stone-200 bg-stone-50/50 p-4">
                                         <div className="flex items-start justify-between gap-4 pb-3">
@@ -315,24 +327,34 @@ function HeroBannerSettings() {
                                         <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
                                             <div className="lg:col-span-1">
                                                 <div className="aspect-[16/10] overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
-                                                    <img
-                                                        src={slide.imageUrl}
-                                                        alt={slide.title}
-                                                        className="size-full object-cover"
-                                                        onError={(e) => {
-                                                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80';
-                                                        }}
-                                                    />
+                                                    {slide.imageUrl ? (
+                                                        <img src={apiAsset(slide.imageUrl)} alt={slide.title || 'Slide'} className="size-full object-cover" />
+                                                    ) : (
+                                                        <div className="flex size-full items-center justify-center text-xs text-stone-400">No image</div>
+                                                    )}
                                                 </div>
-                                                <p className="mt-1 text-center text-xs text-stone-400">Live preview</p>
+                                                <label className="mt-2 block text-xs text-stone-500">
+                                                    Photo
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*"
+                                                        className="mt-1 block w-full text-xs"
+                                                        disabled={uploadingIdx === idx}
+                                                        onChange={(e) => uploadSlideImage(idx, e.target.files?.[0])}
+                                                    />
+                                                </label>
                                             </div>
 
                                             <div className="space-y-3 lg:col-span-3">
                                                 <Input
-                                                    label="Image URL"
+                                                    label="Image URL (optional)"
                                                     value={slide.imageUrl}
-                                                    onChange={(e) => updateSlide(idx, 'imageUrl', e.target.value)}
-                                                    placeholder="https://..."
+                                                    onChange={(e) => {
+                                                        const next = [...slides];
+                                                        next[idx] = { ...next[idx], imageUrl: e.target.value, image: e.target.value };
+                                                        setSlides(next);
+                                                    }}
+                                                    placeholder="Upload a photo or paste https://..."
                                                 />
                                                 <FormGrid>
                                                     <Input

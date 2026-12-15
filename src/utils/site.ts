@@ -2,7 +2,7 @@
 // Devevloper : Nandhakumar@gmail.com
 // Last Edited : 06-10-2026
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../services/api';
+import { api, getStudioSlug } from '../services/api';
 
 export interface Studio {
     name: string;
@@ -97,8 +97,13 @@ export const packageFeatures = (p: Pick<Package, 'features'>): string[] => {
 /** Portfolio images are served via the API (redirect to a signed URL) or local frontend public directory. */
 export const apiAsset = (path: string) => {
     if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) return path;
+    const slug = getStudioSlug();
+    const withStudio = (url: string) => {
+        if (!slug || !url.includes('/api/public/site-media') || url.includes('studio=')) return url;
+        return `${url}${url.includes('?') ? '&' : '?'}studio=${encodeURIComponent(slug)}`;
+    };
+    if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) return withStudio(path);
     if (path.startsWith('/images/') || path.startsWith('/assets/')) return path;
     const base = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
-    return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+    return withStudio(`${base}${path.startsWith('/') ? path : `/${path}`}`);
 };

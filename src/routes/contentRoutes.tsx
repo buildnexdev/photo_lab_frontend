@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
-import { createBrowserRouter, Navigate, useRouteError, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { RouteError } from '../pages/Error/RouteError';
 import { PortalLayout } from '../layout/PortalLayout';
 import { AuthLayout } from '../layout/PublicLayout';
 import { loginPages } from '../menu';
@@ -33,7 +34,7 @@ const tickets = page(() => import('../pages/Shared/TicketsPage'));
 
 export const router = createBrowserRouter([
     {
-        errorElement: <NotFoundRoute />,
+        errorElement: <RouteError />,
         children: [
             {
                 element: (
@@ -193,12 +194,6 @@ export const router = createBrowserRouter([
         ],
     },
 ]);
-
-function NotFoundRoute() {
-    const error = useRouteError();
-    if (import.meta.env.DEV && error) console.error('Route error:', error);
-    return <Navigate to={loginPages.page404.path} replace />;
-}
 
 void footers;
 
