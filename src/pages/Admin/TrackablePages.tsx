@@ -425,8 +425,15 @@ export function PagePreview({ page, clientName = '' }: { page: TrackablePage; cl
                 <h2 className="text-2xl font-semibold">{title}</h2>
                 {description && <p className="whitespace-pre-wrap text-sm text-stone-600">{description}</p>}
                 {page.images.length > 0 && (
-                    <div className="grid grid-cols-3 gap-2">
-                        {page.images.map((image) => <img key={image.key ?? image.url} src={image.url} alt={image.name} className="h-24 w-full rounded-lg object-cover" />)}
+                    <div className="flex flex-col gap-4">
+                        {page.images.map((image) => (
+                            <img
+                                key={image.key ?? image.url}
+                                src={image.url}
+                                alt={image.name}
+                                className="w-full rounded-xl bg-stone-50 object-contain"
+                            />
+                        ))}
                     </div>
                 )}
                 {page.youtubeId && (
