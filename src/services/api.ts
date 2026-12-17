@@ -232,7 +232,7 @@ export function refreshSession(): Promise<boolean> {
 /* ---------------- Requests ---------------- */
 
 export interface RequestOptions {
-    method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     query?: Record<string, string | number | boolean | null | undefined>;
     headers?: Record<string, string>;
@@ -322,6 +322,7 @@ export const api = {
     get: <T>(path: string, query?: RequestOptions['query'], headers?: Record<string, string>) => apiRequest<T>(path, { query, headers }),
     post: <T>(path: string, body?: unknown, headers?: Record<string, string>) => apiRequest<T>(path, { method: 'POST', body: body ?? {}, headers }),
     put: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PUT', body: body ?? {} }),
+    patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PATCH', body: body ?? {} }),
     del: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
     /** Mutations that surface the server's message in a toast */
     send: <T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>) =>

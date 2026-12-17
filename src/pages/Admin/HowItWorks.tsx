@@ -265,6 +265,20 @@ const GUIDE: GuideSection[] = [
                 when: 'Use it for the brochure site. Client photos stay in Galleries. Booking services stay in Catalog.',
             },
             {
+                name: 'Subscription',
+                path: '/admin/subscription',
+                definition: 'The studio’s PhotoLab plan: monthly price, total storage, and monthly photo delivery.',
+                how: 'Open Usage for bars of what you have used. Plans to upgrade. Add-ons for extra storage after payment is verified on the server. Payments lists invoices. Storage is a running total, not a monthly refill. Delivery bandwidth resets each billing cycle.',
+                when: 'Use it before a busy wedding month, when uploads stop, or when staff cannot be added. Plan prices are changed on Plan configuration.',
+            },
+            {
+                name: 'Plan configuration',
+                path: '/admin/subscription-admin',
+                definition: 'Owner tools: every studio’s plan, usage, extra storage, grace days, and plan prices. Changes are audit-logged.',
+                how: 'Change a studio plan or status, add GB, edit Starter/Professional/Business rupee prices and limits. Photos are never deleted automatically when a plan expires.',
+                when: 'Use it for support and fair-use. Customers buy from Subscription.',
+            },
+            {
                 name: 'Settings',
                 path: '/admin/settings',
                 definition: 'Studio letterhead and defaults: name, GST, print prices, watermark, notifications and AI switches.',

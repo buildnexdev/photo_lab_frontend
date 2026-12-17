@@ -1,4 +1,5 @@
 import {
+    BadgeIndianRupee,
     Banknote,
     BarChart3,
     Bell,
@@ -35,6 +36,7 @@ import {
     User,
     UserCog,
     Users,
+    Wallet,
     Wand2,
     type LucideIcon,
 } from 'lucide-react';
@@ -43,6 +45,7 @@ import { adminMenus, assetManagementPageMenu, customerPageMenu, deliveryPageMenu
 import type { NavSection } from '../layout/PortalLayout';
 
 const ICONS: Record<string, LucideIcon> = {
+    BadgeIndianRupee,
     Banknote,
     BarChart3,
     Bell,
@@ -79,6 +82,7 @@ const ICONS: Record<string, LucideIcon> = {
     User,
     UserCog,
     Users,
+    Wallet,
     Wand2,
 };
 

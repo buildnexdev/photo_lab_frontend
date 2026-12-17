@@ -74,6 +74,8 @@ export const settingsPageMenu: MenuGroup = {
     subMenu: {
         website: item({ id: 'website', text: 'Website content', path: '/admin/website', icon: 'Globe', anyOf: ['pricing.manage'] }),
         settings: item({ id: 'settings', text: 'Settings', path: '/admin/settings', icon: 'Settings', anyOf: ['settings.manage', 'pricing.manage', 'roles.manage'] }),
+        subscription: item({ id: 'subscription', text: 'Subscription', path: '/admin/subscription', icon: 'Wallet', anyOf: ['settings.manage', 'dashboard.view', 'payments.view'] }),
+        subscriptionAdmin: item({ id: 'subscriptionAdmin', text: 'Plan configuration', path: '/admin/subscription-admin', icon: 'BadgeIndianRupee', anyOf: ['settings.manage'], roles: ['SUPER_ADMIN', 'STUDIO_OWNER'] }),
         audit: item({ id: 'audit', text: 'Audit logs', path: '/admin/audit-logs', icon: 'ShieldCheck', anyOf: ['audit.view'] }),
         userAccess: item({
             id: 'userAccess',
