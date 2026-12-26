@@ -194,6 +194,7 @@ export const router = createBrowserRouter([
                 children: [{ path: 'verify-otp', ...page(() => import('../pages/auth/VerifyOtp/VerifyOtp')) }],
             },
             { path: 'g/:token', ...page(() => import('../pages/gallery/QrGallery')) },
+            { path: 'find/:token', ...page(() => import('../pages/gallery/FindMyPhotos')) },
             {
                 path: 'customer',
                 element: (

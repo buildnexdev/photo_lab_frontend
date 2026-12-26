@@ -190,6 +190,7 @@ export const router = createBrowserRouter([
             { path: 'p/:token', ...page(() => import('../pages/Trackable/PublicPage')) },
             { path: 'gallery', ...page(() => import('../pages/gallery/QrGallery')) },
             { path: 'g/:token', ...page(() => import('../pages/gallery/QrGallery')) },
+            { path: 'find/:token', ...page(() => import('../pages/gallery/FindMyPhotos')) },
             { path: loginPages.page404.path.slice(1), ...page(() => import('../pages/Error/NotFoundPage')) },
             { index: true, element: <Navigate to={loginPages.login.path} replace /> },
             { path: '*', ...page(() => import('../pages/Error/NotFoundPage')) },

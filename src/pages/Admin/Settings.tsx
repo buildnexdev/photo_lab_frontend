@@ -429,7 +429,7 @@ function AiForm({ value }: { value: Settings['ai'] }) {
             <div className="space-y-4">
                 {status.data && !status.data.faceSearchAvailable && <Alert tone="warning">Face search needs a face recognition provider configured on the server (currently “{status.data.faceProvider}”). Until then the face search option has no effect.</Alert>}
                 <Checkbox label="Automatic culling" description="Flags blurry photos and near duplicates after upload." checked={v.culling} onChange={(e) => setV({ ...v, culling: e.target.checked })} />
-                <Checkbox label="Selfie face search for guests" description="Guests upload a selfie to find their photos. Selfies are used once for matching and not stored." checked={v.faceSearch} onChange={(e) => setV({ ...v, faceSearch: e.target.checked })} />
+                <Checkbox label="Find my photos (face match)" description="Guests open /find/QR, take a selfie or upload a face, then only their photos show. Runs on your server. Face is not stored." checked={v.faceSearch} onChange={(e) => setV({ ...v, faceSearch: e.target.checked })} />
                 <Input label="Blur threshold" wrapperClassName="max-w-xs" inputMode="decimal" value={v.blurThreshold} onChange={(e) => setV({ ...v, blurThreshold: e.target.value })} error={thresholdError || undefined} hint="Photos with a sharpness score below this are flagged. Higher = stricter." />
                 <div className="flex justify-end">
                     <Button loading={m.isPending} onClick={() => (thresholdError ? toast.error(thresholdError) : m.mutate())}>

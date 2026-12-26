@@ -15,7 +15,7 @@ import './QrGallery.scss';
 /** Accepts a full gallery link (…/g/<token>) or the bare code printed under the QR. */
 export function extractToken(input: string): string | null {
     const v = input.trim();
-    const m = /\/g\/([A-Za-z0-9_-]{16,128})/.exec(v);
+    const m = /\/(?:g|find)\/([A-Za-z0-9_-]{16,128})/.exec(v);
     const token = m ? m[1] : v;
     return /^[A-Za-z0-9_-]{16,128}$/.test(token) ? token : null;
 }

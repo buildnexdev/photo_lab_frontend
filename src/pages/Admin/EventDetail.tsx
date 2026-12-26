@@ -3,7 +3,7 @@
 // Last Edited : 06-10-2026
 import { useMutation, useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { ArrowLeft, CalendarDays, Camera, Clock3, Copy, ExternalLink, Eye, Images, IndianRupee, Link2, MapPin, MessageSquare, Package, Pencil, Phone, QrCode, Trash2, Upload, UserPlus, UserRound, Wrench, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Camera, Clock3, Copy, ExternalLink, Eye, Images, IndianRupee, Link2, MapPin, MessageSquare, Package, Pencil, Phone, QrCode, ScanFace, Trash2, Upload, UserPlus, UserRound, Wrench, X } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { EmptyState, QueryState, StatCard, StatusBadge } from '../../components/ui/Data';
@@ -149,6 +149,7 @@ export default function AdminEventDetail() {
                 {(e) => {
                     const actions = can('events.manage') ? EVENT_ACTIONS.filter((a) => a.from.includes(e.status)) : [];
                     const customerLink = e.qr_token ? `${window.location.origin}/g/${e.qr_token}?src=qr` : e.public_url;
+                    const findLink = e.qr_token ? `${window.location.origin}/find/${e.qr_token}?src=qr` : null;
                     return (
                         <>
                             <section className="mb-4 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[var(--soft-shadow)]">
@@ -238,6 +239,44 @@ export default function AdminEventDetail() {
                                                     <ExternalLink className="size-4 text-rose-500" />
                                                     Open Gallery
                                                 </a>
+                                            </>
+                                        )}
+                                        {findLink && (
+                                            <>
+                                                <Button
+                                                    variant="secondary"
+                                                    icon={<ScanFace className="size-4" />}
+                                                    onClick={() => {
+                                                        navigator.clipboard.writeText(findLink);
+                                                        toast.success('Find my photos link copied');
+                                                    }}
+                                                >
+                                                    Copy find-photos QR link
+                                                </Button>
+                                                <a
+                                                    href={findLink}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-sm font-semibold text-stone-700 shadow-sm transition-colors hover:bg-stone-50"
+                                                >
+                                                    <ScanFace className="size-4 text-amber-600" />
+                                                    Find my photos
+                                                </a>
+                                                {can('photos.manage') && (
+                                                    <Button
+                                                        variant="secondary"
+                                                        onClick={async () => {
+                                                            try {
+                                                                const r = await api.send('POST', `/api/ai/events/${e.id}/index-faces`);
+                                                                toast.success(r.message);
+                                                            } catch (err) {
+                                                                toast.error(err);
+                                                            }
+                                                        }}
+                                                    >
+                                                        Index faces
+                                                    </Button>
+                                                )}
                                             </>
                                         )}
                                     </div>
