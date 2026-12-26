@@ -1,3 +1,40 @@
 .find-photos {
     min-height: 100dvh;
 }
+
+.find-photos__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+    padding: 0.35rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    background: rgb(255 255 255 / 0.08);
+    color: rgb(255 255 255 / 0.92);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.find-photos__safe {
+    margin: 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.9rem;
+    background: rgb(16 185 129 / 0.12);
+    border: 1px solid rgb(16 185 129 / 0.28);
+    color: rgb(209 250 229);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.find-photos__ok {
+    background: rgb(16 185 129 / 0.14);
+    border: 1px solid rgb(16 185 129 / 0.3);
+    color: rgb(209 250 229);
+}
+
+.find-photos__miss {
+    background: rgb(251 191 36 / 0.12);
+    border: 1px solid rgb(251 191 36 / 0.28);
+    color: rgb(254 243 199);
+}

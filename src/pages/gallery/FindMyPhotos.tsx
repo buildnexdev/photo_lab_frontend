@@ -1,6 +1,6 @@
-import { Camera, Download, ScanFace, Upload } from 'lucide-react';
+import { ArrowLeft, Camera, Download, ScanFace, Upload } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { BrandMark } from '../../components/brand';
 import { Loading } from '../../components/ui/Data';
 import { Button, ButtonLink } from '../../components/ui';
@@ -16,6 +16,8 @@ interface Access {
     title?: string | null;
 }
 
+type Step = 'capture' | 'camera' | 'results';
+
 const storageKey = (token: string) => `pl_find_${token.slice(0, 24)}`;
 
 export default function FindMyPhotos() {
@@ -23,7 +25,6 @@ export default function FindMyPhotos() {
     const token = extractToken(raw);
     const [access, setAccess] = useState<Access | null>(null);
     const [error, setError] = useState(token ? '' : 'This find-photos link is not valid.');
-    const [consent, setConsent] = useState(false);
     const [busy, setBusy] = useState(false);
     const [camOn, setCamOn] = useState(false);
     const [message, setMessage] = useState('');
@@ -32,14 +33,38 @@ export default function FindMyPhotos() {
     const videoRef = useRef<HTMLVideoElement>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+    const stepRef = useRef<Step>('capture');
 
     const headers = access ? { 'X-Gallery-Session': access.session } : undefined;
+    const step: Step = photos ? 'results' : camOn ? 'camera' : 'capture';
 
     const stopCam = () => {
         streamRef.current?.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
         setCamOn(false);
     };
+
+    const pushStep = (next: Step) => {
+        if (stepRef.current === 'capture' && next !== 'capture') {
+            history.pushState({ findStep: next }, '');
+        } else if (next !== 'capture') {
+            history.replaceState({ findStep: next }, '');
+        }
+        stepRef.current = next;
+    };
+
+    const goCapture = useCallback(() => {
+        streamRef.current?.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+        setCamOn(false);
+        setPhotos(null);
+        setMessage('');
+        setBusy(false);
+        stepRef.current = 'capture';
+        if (history.state && typeof history.state === 'object' && 'findStep' in history.state) {
+            history.replaceState({}, '');
+        }
+    }, []);
 
     const exchange = useCallback(async () => {
         if (!token) return;
@@ -78,16 +103,29 @@ export default function FindMyPhotos() {
 
     useEffect(() => () => stopCam(), []);
 
+    useEffect(() => {
+        const onPop = () => {
+            if (stepRef.current !== 'capture') {
+                streamRef.current?.getTracks().forEach((t) => t.stop());
+                streamRef.current = null;
+                setCamOn(false);
+                setPhotos(null);
+                setMessage('');
+                setBusy(false);
+                stepRef.current = 'capture';
+            }
+        };
+        window.addEventListener('popstate', onPop);
+        return () => window.removeEventListener('popstate', onPop);
+    }, []);
+
     const startCam = async () => {
-        if (!consent) {
-            setMessage('Tick consent first.');
-            return;
-        }
         setMessage('');
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 720 }, audio: false });
             streamRef.current = stream;
             setCamOn(true);
+            pushStep('camera');
             requestAnimationFrame(() => {
                 if (videoRef.current) videoRef.current.srcObject = stream;
             });
@@ -98,10 +136,6 @@ export default function FindMyPhotos() {
 
     const searchFile = async (file: File) => {
         if (!access) return;
-        if (!consent) {
-            setMessage('Tick consent first.');
-            return;
-        }
         setBusy(true);
         setMessage('');
         try {
@@ -109,8 +143,14 @@ export default function FindMyPhotos() {
             form.append('selfie', file);
             form.append('consent', 'true');
             const r = await api.send<Paged<GalleryPhoto>>('POST', `/api/gallery/${access.galleryId}/face-search`, form, headers);
-            setPhotos(r.data.items);
-            setMessage(r.data.items.length ? r.message : r.message || 'No matching photos. Try a clearer front face.');
+            const items = r.data.items;
+            setPhotos(items);
+            pushStep('results');
+            setMessage(
+                items.length
+                    ? `Photos matched. We found ${items.length} photo${items.length === 1 ? '' : 's'} that look like you.`
+                    : r.message || 'No photos matched. Try a clearer front-facing selfie.',
+            );
             stopCam();
         } catch (e) {
             setMessage(errorMessage(e));
@@ -160,10 +200,18 @@ export default function FindMyPhotos() {
     return (
         <div className="find-photos min-h-dvh bg-ink-900 text-white">
             <header className="sticky top-0 z-20 border-b border-white/10 bg-ink-900/90 backdrop-blur">
-                <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-                    <Link to="/" className="flex items-center gap-2">
-                        <BrandMark variant="light" className="h-8" />
-                    </Link>
+                <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
+                    <div className="flex min-w-0 items-center gap-2">
+                        {step !== 'capture' && access && (
+                            <button type="button" className="find-photos__back" onClick={goCapture}>
+                                <ArrowLeft className="size-4" />
+                                Back
+                            </button>
+                        )}
+                        <span className="flex items-center">
+                            <BrandMark variant="light" className="h-8" />
+                        </span>
+                    </div>
                     <ButtonLink to="/contact" variant="secondary" size="sm" className="border-white/20 bg-white/10 text-white">
                         Help
                     </ButtonLink>
@@ -183,16 +231,25 @@ export default function FindMyPhotos() {
                         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
                             <div>
                                 <p className="text-xs uppercase tracking-wider text-amber-300">{access.title || 'Event gallery'}</p>
-                                <h1 className="font-display text-2xl font-semibold">Your photos</h1>
-                                <p className="mt-1 text-sm text-white/60">{photos.length} matched · selfie is not stored</p>
+                                <h1 className="font-display text-2xl font-semibold">{photos.length ? 'Photos matched' : 'No photos matched'}</h1>
+                                <p className="mt-1 text-sm text-white/70">
+                                    {photos.length
+                                        ? `We found ${photos.length} photo${photos.length === 1 ? '' : 's'} that look like you.`
+                                        : 'Nothing matched this face. Try another selfie or upload.'}
+                                </p>
                             </div>
-                            <Button variant="secondary" onClick={() => setPhotos(null)}>
-                                Search again
+                            <Button variant="secondary" icon={<ArrowLeft className="size-4" />} onClick={goCapture}>
+                                Back
                             </Button>
                         </div>
-                        {message && <p className="mb-4 text-sm text-white/70">{message}</p>}
+                        {message && <p className={`mb-4 rounded-xl px-4 py-3 text-sm ${photos.length ? 'find-photos__ok' : 'find-photos__miss'}`}>{message}</p>}
                         {photos.length === 0 ? (
-                            <p className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-white/70">No match. Try a front-facing photo in good light.</p>
+                            <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center">
+                                <p className="text-white/80">Use a clear, front-facing photo in good light.</p>
+                                <Button className="mt-4" onClick={goCapture}>
+                                    Try selfie or upload again
+                                </Button>
+                            </div>
                         ) : (
                             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                                 {photos.map((p) => (
@@ -214,16 +271,19 @@ export default function FindMyPhotos() {
                     </div>
                 ) : (
                     <div className="mx-auto max-w-lg rounded-3xl border border-white/10 bg-black/40 p-6 shadow-2xl sm:p-8">
+                        {camOn && (
+                            <button type="button" className="find-photos__back mb-4" onClick={goCapture}>
+                                <ArrowLeft className="size-4" />
+                                Back
+                            </button>
+                        )}
                         <ScanFace className="size-10 text-amber-300" />
                         <p className="mt-3 text-xs uppercase tracking-wider text-amber-300">{access.title || 'Event'}</p>
                         <h1 className="mt-1 font-display text-2xl font-semibold">Find your photos</h1>
                         <p className="mt-2 text-sm text-white/70">
-                            One QR for the whole event. Take a selfie or upload a face photo. We only show pictures that look like you. The face is used once and not saved.
+                            Take a selfie or upload a face photo. We only show pictures from this event that look like you.
                         </p>
-                        <label className="mt-5 flex items-start gap-2 text-sm text-white/80">
-                            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
-                            I agree to match my face to this event only.
-                        </label>
+                        <p className="find-photos__safe mt-4">Your photos are safe with us. Your selfie is used once to find matches and is not stored.</p>
                         {camOn && (
                             <div className="mt-5 overflow-hidden rounded-2xl border border-white/15 bg-black">
                                 <video ref={videoRef} autoPlay playsInline muted className="aspect-[3/4] w-full object-cover" />
@@ -233,16 +293,10 @@ export default function FindMyPhotos() {
                             </div>
                         )}
                         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                            <Button icon={<Camera className="size-4" />} loading={busy && camOn} disabled={!consent} onClick={() => void startCam()}>
+                            <Button icon={<Camera className="size-4" />} loading={busy && camOn} onClick={() => void startCam()}>
                                 Take selfie
                             </Button>
-                            <Button
-                                variant="secondary"
-                                icon={<Upload className="size-4" />}
-                                loading={busy && !camOn}
-                                disabled={!consent}
-                                onClick={() => fileRef.current?.click()}
-                            >
+                            <Button variant="secondary" icon={<Upload className="size-4" />} loading={busy && !camOn} onClick={() => fileRef.current?.click()}>
                                 Upload photo
                             </Button>
                         </div>

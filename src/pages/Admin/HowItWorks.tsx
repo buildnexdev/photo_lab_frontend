@@ -121,7 +121,7 @@ const GUIDE: GuideSection[] = [
                 name: 'Find my photos',
                 path: '/find/:token',
                 definition: 'Guest page for one event QR: selfie or upload a face, then only matching photos and download. Runs on your server.',
-                how: 'Upload the event photos, turn on Find my photos in Settings, open the event and click Index faces. Share or print the Find my photos link (same QR token, /find/… not /g/…). Guests consent, take a selfie or upload, then download matches. Faces are not stored.',
+                how: 'Upload the event photos, turn on Find my photos in Settings, open the event and click Index faces. Share or print the Find my photos link (same QR token, /find/… not /g/…). Guests take a selfie or upload, then download matches. Faces are not stored.',
                 when: 'Use it when many guests share one gallery (wedding, 1500 shots) and each person should only see themselves.',
             },
             {
